@@ -1,0 +1,1695 @@
+{
+  "schema": "agora-region-source-contract",
+  "contract_version": 1,
+  "catalog_version": 1,
+  "publishable": true,
+  "dataset": "Natural Earth 1:50m Admin-0 Countries",
+  "source_state": "checked-in",
+  "provenance": {
+    "release": "5.1.1",
+    "source_url": "https://naturalearth.s3.amazonaws.com/50m_cultural/ne_50m_admin_0_countries.zip",
+    "distribution": "ne_50m_admin_0_countries",
+    "license": "public-domain",
+    "dataset_sha256": "5fed433373581fa648920435f937d95f2d3c0200e067409c6478dcdf1b853139",
+    "normalization": "SHA-256 of unmodified upstream ZIP; checked-in geometry was converted from its SHP/DBF, coordinates rounded to 6 decimals, and shapefile rings normalized to MultiPolygon while preserving holes and antimeridian coordinates."
+  },
+  "crosswalk": {
+    "standard": "ISO 3166-1 alpha-2",
+    "review_state": "reviewed",
+    "notes": "ISO_A2_EH supplies the direct alpha-2 mapping. Missing, duplicate, disputed, and indeterminate mappings are geometry-preserving manual-only exclusions; every supported source feature has one uppercase alpha-2 code."
+  },
+  "regions": [
+    {
+      "code": "AF",
+      "name": "Afghanistan",
+      "natural_earth_mappings": [
+        "ne:1159320319"
+      ]
+    },
+    {
+      "code": "AL",
+      "name": "Albania",
+      "natural_earth_mappings": [
+        "ne:1159320325"
+      ]
+    },
+    {
+      "code": "DZ",
+      "name": "Algeria",
+      "natural_earth_mappings": [
+        "ne:1159320565"
+      ]
+    },
+    {
+      "code": "AS",
+      "name": "American Samoa",
+      "natural_earth_mappings": [
+        "ne:1159321357"
+      ]
+    },
+    {
+      "code": "AD",
+      "name": "Andorra",
+      "natural_earth_mappings": [
+        "ne:1159320327"
+      ]
+    },
+    {
+      "code": "AO",
+      "name": "Angola",
+      "natural_earth_mappings": [
+        "ne:1159320323"
+      ]
+    },
+    {
+      "code": "AI",
+      "name": "Anguilla",
+      "natural_earth_mappings": [
+        "ne:1159320703"
+      ]
+    },
+    {
+      "code": "AG",
+      "name": "Antigua and Barbuda",
+      "natural_earth_mappings": [
+        "ne:1159320345"
+      ]
+    },
+    {
+      "code": "AR",
+      "name": "Argentina",
+      "natural_earth_mappings": [
+        "ne:1159320331"
+      ]
+    },
+    {
+      "code": "AM",
+      "name": "Armenia",
+      "natural_earth_mappings": [
+        "ne:1159320333"
+      ]
+    },
+    {
+      "code": "AW",
+      "name": "Aruba",
+      "natural_earth_mappings": [
+        "ne:1159321097"
+      ]
+    },
+    {
+      "code": "AU",
+      "name": "Australia",
+      "natural_earth_mappings": [
+        "ne:1159320355"
+      ]
+    },
+    {
+      "code": "AT",
+      "name": "Austria",
+      "natural_earth_mappings": [
+        "ne:1159320379"
+      ]
+    },
+    {
+      "code": "AZ",
+      "name": "Azerbaijan",
+      "natural_earth_mappings": [
+        "ne:1159320381"
+      ]
+    },
+    {
+      "code": "BS",
+      "name": "Bahamas",
+      "natural_earth_mappings": [
+        "ne:1159320415"
+      ]
+    },
+    {
+      "code": "BH",
+      "name": "Bahrain",
+      "natural_earth_mappings": [
+        "ne:1159320413"
+      ]
+    },
+    {
+      "code": "BD",
+      "name": "Bangladesh",
+      "natural_earth_mappings": [
+        "ne:1159320407"
+      ]
+    },
+    {
+      "code": "BB",
+      "name": "Barbados",
+      "natural_earth_mappings": [
+        "ne:1159320449"
+      ]
+    },
+    {
+      "code": "BY",
+      "name": "Belarus",
+      "natural_earth_mappings": [
+        "ne:1159320427"
+      ]
+    },
+    {
+      "code": "BE",
+      "name": "Belgium",
+      "natural_earth_mappings": [
+        "ne:1159320389"
+      ]
+    },
+    {
+      "code": "BZ",
+      "name": "Belize",
+      "natural_earth_mappings": [
+        "ne:1159320431"
+      ]
+    },
+    {
+      "code": "BJ",
+      "name": "Benin",
+      "natural_earth_mappings": [
+        "ne:1159320399"
+      ]
+    },
+    {
+      "code": "BM",
+      "name": "Bermuda",
+      "natural_earth_mappings": [
+        "ne:1159320705"
+      ]
+    },
+    {
+      "code": "BT",
+      "name": "Bhutan",
+      "natural_earth_mappings": [
+        "ne:1159320453"
+      ]
+    },
+    {
+      "code": "BO",
+      "name": "Bolivia",
+      "natural_earth_mappings": [
+        "ne:1159320439"
+      ]
+    },
+    {
+      "code": "BA",
+      "name": "Bosnia and Herzegovina",
+      "natural_earth_mappings": [
+        "ne:1159320417"
+      ]
+    },
+    {
+      "code": "BW",
+      "name": "Botswana",
+      "natural_earth_mappings": [
+        "ne:1159320461"
+      ]
+    },
+    {
+      "code": "BR",
+      "name": "Brazil",
+      "natural_earth_mappings": [
+        "ne:1159320441"
+      ]
+    },
+    {
+      "code": "VG",
+      "name": "British Virgin Islands",
+      "natural_earth_mappings": [
+        "ne:1159320739"
+      ]
+    },
+    {
+      "code": "BN",
+      "name": "Brunei Darussalam",
+      "natural_earth_mappings": [
+        "ne:1159320451"
+      ]
+    },
+    {
+      "code": "BG",
+      "name": "Bulgaria",
+      "natural_earth_mappings": [
+        "ne:1159320409"
+      ]
+    },
+    {
+      "code": "BF",
+      "name": "Burkina Faso",
+      "natural_earth_mappings": [
+        "ne:1159320405"
+      ]
+    },
+    {
+      "code": "BI",
+      "name": "Burundi",
+      "natural_earth_mappings": [
+        "ne:1159320387"
+      ]
+    },
+    {
+      "code": "KH",
+      "name": "Cambodia",
+      "natural_earth_mappings": [
+        "ne:1159320979"
+      ]
+    },
+    {
+      "code": "CM",
+      "name": "Cameroon",
+      "natural_earth_mappings": [
+        "ne:1159320509"
+      ]
+    },
+    {
+      "code": "CA",
+      "name": "Canada",
+      "natural_earth_mappings": [
+        "ne:1159320467"
+      ]
+    },
+    {
+      "code": "KY",
+      "name": "Cayman Islands",
+      "natural_earth_mappings": [
+        "ne:1159320707"
+      ]
+    },
+    {
+      "code": "CF",
+      "name": "Central African Republic",
+      "natural_earth_mappings": [
+        "ne:1159320463"
+      ]
+    },
+    {
+      "code": "TD",
+      "name": "Chad",
+      "natural_earth_mappings": [
+        "ne:1159321301"
+      ]
+    },
+    {
+      "code": "CL",
+      "name": "Chile",
+      "natural_earth_mappings": [
+        "ne:1159320493"
+      ]
+    },
+    {
+      "code": "CN",
+      "name": "China",
+      "natural_earth_mappings": [
+        "ne:1159320471"
+      ]
+    },
+    {
+      "code": "CO",
+      "name": "Colombia",
+      "natural_earth_mappings": [
+        "ne:1159320517"
+      ]
+    },
+    {
+      "code": "KM",
+      "name": "Comoros",
+      "natural_earth_mappings": [
+        "ne:1159320521"
+      ]
+    },
+    {
+      "code": "CK",
+      "name": "Cook Islands",
+      "natural_earth_mappings": [
+        "ne:1159321129"
+      ]
+    },
+    {
+      "code": "CR",
+      "name": "Costa Rica",
+      "natural_earth_mappings": [
+        "ne:1159320525"
+      ]
+    },
+    {
+      "code": "HR",
+      "name": "Croatia",
+      "natural_earth_mappings": [
+        "ne:1159320833"
+      ]
+    },
+    {
+      "code": "CU",
+      "name": "Cuba",
+      "natural_earth_mappings": [
+        "ne:1159320527"
+      ]
+    },
+    {
+      "code": "CW",
+      "name": "Curaçao",
+      "natural_earth_mappings": [
+        "ne:1159321099"
+      ]
+    },
+    {
+      "code": "CY",
+      "name": "Cyprus",
+      "natural_earth_mappings": [
+        "ne:1159320533"
+      ]
+    },
+    {
+      "code": "CZ",
+      "name": "Czechia",
+      "natural_earth_mappings": [
+        "ne:1159320535"
+      ]
+    },
+    {
+      "code": "CI",
+      "name": "Côte d’Ivoire",
+      "natural_earth_mappings": [
+        "ne:1159320507"
+      ]
+    },
+    {
+      "code": "CD",
+      "name": "Democratic Republic of the Congo",
+      "natural_earth_mappings": [
+        "ne:1159320513"
+      ]
+    },
+    {
+      "code": "DK",
+      "name": "Denmark",
+      "natural_earth_mappings": [
+        "ne:1159320547"
+      ]
+    },
+    {
+      "code": "DJ",
+      "name": "Djibouti",
+      "natural_earth_mappings": [
+        "ne:1159320541"
+      ]
+    },
+    {
+      "code": "DM",
+      "name": "Dominica",
+      "natural_earth_mappings": [
+        "ne:1159320543"
+      ]
+    },
+    {
+      "code": "DO",
+      "name": "Dominican Republic",
+      "natural_earth_mappings": [
+        "ne:1159320563"
+      ]
+    },
+    {
+      "code": "EC",
+      "name": "Ecuador",
+      "natural_earth_mappings": [
+        "ne:1159320567"
+      ]
+    },
+    {
+      "code": "EG",
+      "name": "Egypt",
+      "natural_earth_mappings": [
+        "ne:1159320575"
+      ]
+    },
+    {
+      "code": "SV",
+      "name": "El Salvador",
+      "natural_earth_mappings": [
+        "ne:1159321253"
+      ]
+    },
+    {
+      "code": "GQ",
+      "name": "Equatorial Guinea",
+      "natural_earth_mappings": [
+        "ne:1159320801"
+      ]
+    },
+    {
+      "code": "ER",
+      "name": "Eritrea",
+      "natural_earth_mappings": [
+        "ne:1159320581"
+      ]
+    },
+    {
+      "code": "EE",
+      "name": "Estonia",
+      "natural_earth_mappings": [
+        "ne:1159320615"
+      ]
+    },
+    {
+      "code": "ET",
+      "name": "Ethiopia",
+      "natural_earth_mappings": [
+        "ne:1159320617"
+      ]
+    },
+    {
+      "code": "FO",
+      "name": "Faeroe Islands",
+      "natural_earth_mappings": [
+        "ne:1159320549"
+      ]
+    },
+    {
+      "code": "FM",
+      "name": "Federated States of Micronesia",
+      "natural_earth_mappings": [
+        "ne:1159320691"
+      ]
+    },
+    {
+      "code": "FJ",
+      "name": "Fiji",
+      "natural_earth_mappings": [
+        "ne:1159320625"
+      ]
+    },
+    {
+      "code": "FI",
+      "name": "Finland",
+      "natural_earth_mappings": [
+        "ne:1159320623"
+      ]
+    },
+    {
+      "code": "FR",
+      "name": "France",
+      "natural_earth_mappings": [
+        "ne:1159320637"
+      ]
+    },
+    {
+      "code": "PF",
+      "name": "French Polynesia",
+      "natural_earth_mappings": [
+        "ne:1159320643"
+      ]
+    },
+    {
+      "code": "TF",
+      "name": "French Southern and Antarctic Lands",
+      "natural_earth_mappings": [
+        "ne:1159320631"
+      ]
+    },
+    {
+      "code": "GA",
+      "name": "Gabon",
+      "natural_earth_mappings": [
+        "ne:1159320693"
+      ]
+    },
+    {
+      "code": "GE",
+      "name": "Georgia",
+      "natural_earth_mappings": [
+        "ne:1159320779"
+      ]
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "natural_earth_mappings": [
+        "ne:1159320539"
+      ]
+    },
+    {
+      "code": "GH",
+      "name": "Ghana",
+      "natural_earth_mappings": [
+        "ne:1159320793"
+      ]
+    },
+    {
+      "code": "GR",
+      "name": "Greece",
+      "natural_earth_mappings": [
+        "ne:1159320811"
+      ]
+    },
+    {
+      "code": "GL",
+      "name": "Greenland",
+      "natural_earth_mappings": [
+        "ne:1159320551"
+      ]
+    },
+    {
+      "code": "GD",
+      "name": "Grenada",
+      "natural_earth_mappings": [
+        "ne:1159320813"
+      ]
+    },
+    {
+      "code": "GU",
+      "name": "Guam",
+      "natural_earth_mappings": [
+        "ne:1159321359"
+      ]
+    },
+    {
+      "code": "GT",
+      "name": "Guatemala",
+      "natural_earth_mappings": [
+        "ne:1159320815"
+      ]
+    },
+    {
+      "code": "GG",
+      "name": "Guernsey",
+      "natural_earth_mappings": [
+        "ne:1159320715"
+      ]
+    },
+    {
+      "code": "GN",
+      "name": "Guinea",
+      "natural_earth_mappings": [
+        "ne:1159320795"
+      ]
+    },
+    {
+      "code": "GW",
+      "name": "Guinea-Bissau",
+      "natural_earth_mappings": [
+        "ne:1159320799"
+      ]
+    },
+    {
+      "code": "GY",
+      "name": "Guyana",
+      "natural_earth_mappings": [
+        "ne:1159320817"
+      ]
+    },
+    {
+      "code": "HT",
+      "name": "Haiti",
+      "natural_earth_mappings": [
+        "ne:1159320839"
+      ]
+    },
+    {
+      "code": "HM",
+      "name": "Heard I. and McDonald Islands",
+      "natural_earth_mappings": [
+        "ne:1159320361"
+      ]
+    },
+    {
+      "code": "HN",
+      "name": "Honduras",
+      "natural_earth_mappings": [
+        "ne:1159320827"
+      ]
+    },
+    {
+      "code": "HK",
+      "name": "Hong Kong",
+      "natural_earth_mappings": [
+        "ne:1159320473"
+      ]
+    },
+    {
+      "code": "HU",
+      "name": "Hungary",
+      "natural_earth_mappings": [
+        "ne:1159320841"
+      ]
+    },
+    {
+      "code": "IS",
+      "name": "Iceland",
+      "natural_earth_mappings": [
+        "ne:1159320917"
+      ]
+    },
+    {
+      "code": "IN",
+      "name": "India",
+      "natural_earth_mappings": [
+        "ne:1159320847"
+      ]
+    },
+    {
+      "code": "ID",
+      "name": "Indonesia",
+      "natural_earth_mappings": [
+        "ne:1159320845"
+      ]
+    },
+    {
+      "code": "IR",
+      "name": "Iran",
+      "natural_earth_mappings": [
+        "ne:1159320881"
+      ]
+    },
+    {
+      "code": "IQ",
+      "name": "Iraq",
+      "natural_earth_mappings": [
+        "ne:1159320887"
+      ]
+    },
+    {
+      "code": "IE",
+      "name": "Ireland",
+      "natural_earth_mappings": [
+        "ne:1159320877"
+      ]
+    },
+    {
+      "code": "IM",
+      "name": "Isle of Man",
+      "natural_earth_mappings": [
+        "ne:1159320721"
+      ]
+    },
+    {
+      "code": "IT",
+      "name": "Italy",
+      "natural_earth_mappings": [
+        "ne:1159320919"
+      ]
+    },
+    {
+      "code": "JM",
+      "name": "Jamaica",
+      "natural_earth_mappings": [
+        "ne:1159320931"
+      ]
+    },
+    {
+      "code": "JP",
+      "name": "Japan",
+      "natural_earth_mappings": [
+        "ne:1159320937"
+      ]
+    },
+    {
+      "code": "JE",
+      "name": "Jersey",
+      "natural_earth_mappings": [
+        "ne:1159320725"
+      ]
+    },
+    {
+      "code": "JO",
+      "name": "Jordan",
+      "natural_earth_mappings": [
+        "ne:1159320935"
+      ]
+    },
+    {
+      "code": "KZ",
+      "name": "Kazakhstan",
+      "natural_earth_mappings": [
+        "ne:1159320967"
+      ]
+    },
+    {
+      "code": "KE",
+      "name": "Kenya",
+      "natural_earth_mappings": [
+        "ne:1159320971"
+      ]
+    },
+    {
+      "code": "SZ",
+      "name": "Kingdom of eSwatini",
+      "natural_earth_mappings": [
+        "ne:1159321289"
+      ]
+    },
+    {
+      "code": "KI",
+      "name": "Kiribati",
+      "natural_earth_mappings": [
+        "ne:1159320981"
+      ]
+    },
+    {
+      "code": "KW",
+      "name": "Kuwait",
+      "natural_earth_mappings": [
+        "ne:1159321009"
+      ]
+    },
+    {
+      "code": "KG",
+      "name": "Kyrgyzstan",
+      "natural_earth_mappings": [
+        "ne:1159320977"
+      ]
+    },
+    {
+      "code": "LA",
+      "name": "Laos",
+      "natural_earth_mappings": [
+        "ne:1159321011"
+      ]
+    },
+    {
+      "code": "LV",
+      "name": "Latvia",
+      "natural_earth_mappings": [
+        "ne:1159321033"
+      ]
+    },
+    {
+      "code": "LB",
+      "name": "Lebanon",
+      "natural_earth_mappings": [
+        "ne:1159321013"
+      ]
+    },
+    {
+      "code": "LS",
+      "name": "Lesotho",
+      "natural_earth_mappings": [
+        "ne:1159321027"
+      ]
+    },
+    {
+      "code": "LR",
+      "name": "Liberia",
+      "natural_earth_mappings": [
+        "ne:1159321015"
+      ]
+    },
+    {
+      "code": "LY",
+      "name": "Libya",
+      "natural_earth_mappings": [
+        "ne:1159321017"
+      ]
+    },
+    {
+      "code": "LI",
+      "name": "Liechtenstein",
+      "natural_earth_mappings": [
+        "ne:1159321021"
+      ]
+    },
+    {
+      "code": "LT",
+      "name": "Lithuania",
+      "natural_earth_mappings": [
+        "ne:1159321029"
+      ]
+    },
+    {
+      "code": "LU",
+      "name": "Luxembourg",
+      "natural_earth_mappings": [
+        "ne:1159321031"
+      ]
+    },
+    {
+      "code": "MO",
+      "name": "Macao",
+      "natural_earth_mappings": [
+        "ne:1159320475"
+      ]
+    },
+    {
+      "code": "MG",
+      "name": "Madagascar",
+      "natural_earth_mappings": [
+        "ne:1159321051"
+      ]
+    },
+    {
+      "code": "MW",
+      "name": "Malawi",
+      "natural_earth_mappings": [
+        "ne:1159321081"
+      ]
+    },
+    {
+      "code": "MY",
+      "name": "Malaysia",
+      "natural_earth_mappings": [
+        "ne:1159321083"
+      ]
+    },
+    {
+      "code": "MV",
+      "name": "Maldives",
+      "natural_earth_mappings": [
+        "ne:1159321053"
+      ]
+    },
+    {
+      "code": "ML",
+      "name": "Mali",
+      "natural_earth_mappings": [
+        "ne:1159321063"
+      ]
+    },
+    {
+      "code": "MT",
+      "name": "Malta",
+      "natural_earth_mappings": [
+        "ne:1159321065"
+      ]
+    },
+    {
+      "code": "MH",
+      "name": "Marshall Islands",
+      "natural_earth_mappings": [
+        "ne:1159321057"
+      ]
+    },
+    {
+      "code": "MR",
+      "name": "Mauritania",
+      "natural_earth_mappings": [
+        "ne:1159321075"
+      ]
+    },
+    {
+      "code": "MU",
+      "name": "Mauritius",
+      "natural_earth_mappings": [
+        "ne:1159321079"
+      ]
+    },
+    {
+      "code": "MX",
+      "name": "Mexico",
+      "natural_earth_mappings": [
+        "ne:1159321055"
+      ]
+    },
+    {
+      "code": "MD",
+      "name": "Moldova",
+      "natural_earth_mappings": [
+        "ne:1159321045"
+      ]
+    },
+    {
+      "code": "MC",
+      "name": "Monaco",
+      "natural_earth_mappings": [
+        "ne:1159321043"
+      ]
+    },
+    {
+      "code": "MN",
+      "name": "Mongolia",
+      "natural_earth_mappings": [
+        "ne:1159321071"
+      ]
+    },
+    {
+      "code": "ME",
+      "name": "Montenegro",
+      "natural_earth_mappings": [
+        "ne:1159321069"
+      ]
+    },
+    {
+      "code": "MS",
+      "name": "Montserrat",
+      "natural_earth_mappings": [
+        "ne:1159320727"
+      ]
+    },
+    {
+      "code": "MA",
+      "name": "Morocco",
+      "natural_earth_mappings": [
+        "ne:1159321035"
+      ]
+    },
+    {
+      "code": "MZ",
+      "name": "Mozambique",
+      "natural_earth_mappings": [
+        "ne:1159321073"
+      ]
+    },
+    {
+      "code": "MM",
+      "name": "Myanmar",
+      "natural_earth_mappings": [
+        "ne:1159321067"
+      ]
+    },
+    {
+      "code": "NA",
+      "name": "Namibia",
+      "natural_earth_mappings": [
+        "ne:1159321085"
+      ]
+    },
+    {
+      "code": "NR",
+      "name": "Nauru",
+      "natural_earth_mappings": [
+        "ne:1159321123"
+      ]
+    },
+    {
+      "code": "NP",
+      "name": "Nepal",
+      "natural_earth_mappings": [
+        "ne:1159321121"
+      ]
+    },
+    {
+      "code": "NL",
+      "name": "Netherlands",
+      "natural_earth_mappings": [
+        "ne:1159321101"
+      ]
+    },
+    {
+      "code": "NC",
+      "name": "New Caledonia",
+      "natural_earth_mappings": [
+        "ne:1159320641"
+      ]
+    },
+    {
+      "code": "NZ",
+      "name": "New Zealand",
+      "natural_earth_mappings": [
+        "ne:1159321135"
+      ]
+    },
+    {
+      "code": "NI",
+      "name": "Nicaragua",
+      "natural_earth_mappings": [
+        "ne:1159321091"
+      ]
+    },
+    {
+      "code": "NE",
+      "name": "Niger",
+      "natural_earth_mappings": [
+        "ne:1159321087"
+      ]
+    },
+    {
+      "code": "NG",
+      "name": "Nigeria",
+      "natural_earth_mappings": [
+        "ne:1159321089"
+      ]
+    },
+    {
+      "code": "NU",
+      "name": "Niue",
+      "natural_earth_mappings": [
+        "ne:1159321133"
+      ]
+    },
+    {
+      "code": "NF",
+      "name": "Norfolk Island",
+      "natural_earth_mappings": [
+        "ne:1159320365"
+      ]
+    },
+    {
+      "code": "KP",
+      "name": "North Korea",
+      "natural_earth_mappings": [
+        "ne:1159321181"
+      ]
+    },
+    {
+      "code": "MK",
+      "name": "North Macedonia",
+      "natural_earth_mappings": [
+        "ne:1159321061"
+      ]
+    },
+    {
+      "code": "MP",
+      "name": "Northern Mariana Islands",
+      "natural_earth_mappings": [
+        "ne:1159321361"
+      ]
+    },
+    {
+      "code": "NO",
+      "name": "Norway",
+      "natural_earth_mappings": [
+        "ne:1159321109"
+      ]
+    },
+    {
+      "code": "OM",
+      "name": "Oman",
+      "natural_earth_mappings": [
+        "ne:1159321151"
+      ]
+    },
+    {
+      "code": "PK",
+      "name": "Pakistan",
+      "natural_earth_mappings": [
+        "ne:1159321153"
+      ]
+    },
+    {
+      "code": "PW",
+      "name": "Palau",
+      "natural_earth_mappings": [
+        "ne:1159321171"
+      ]
+    },
+    {
+      "code": "PA",
+      "name": "Panama",
+      "natural_earth_mappings": [
+        "ne:1159321161"
+      ]
+    },
+    {
+      "code": "PG",
+      "name": "Papua New Guinea",
+      "natural_earth_mappings": [
+        "ne:1159321173"
+      ]
+    },
+    {
+      "code": "PY",
+      "name": "Paraguay",
+      "natural_earth_mappings": [
+        "ne:1159321195"
+      ]
+    },
+    {
+      "code": "PE",
+      "name": "Peru",
+      "natural_earth_mappings": [
+        "ne:1159321163"
+      ]
+    },
+    {
+      "code": "PH",
+      "name": "Philippines",
+      "natural_earth_mappings": [
+        "ne:1159321169"
+      ]
+    },
+    {
+      "code": "PN",
+      "name": "Pitcairn Islands",
+      "natural_earth_mappings": [
+        "ne:1159320729"
+      ]
+    },
+    {
+      "code": "PL",
+      "name": "Poland",
+      "natural_earth_mappings": [
+        "ne:1159321179"
+      ]
+    },
+    {
+      "code": "PT",
+      "name": "Portugal",
+      "natural_earth_mappings": [
+        "ne:1159321187"
+      ]
+    },
+    {
+      "code": "PR",
+      "name": "Puerto Rico",
+      "natural_earth_mappings": [
+        "ne:1159321363"
+      ]
+    },
+    {
+      "code": "QA",
+      "name": "Qatar",
+      "natural_earth_mappings": [
+        "ne:1159321197"
+      ]
+    },
+    {
+      "code": "CV",
+      "name": "Republic of Cabo Verde",
+      "natural_earth_mappings": [
+        "ne:1159320523"
+      ]
+    },
+    {
+      "code": "CG",
+      "name": "Republic of the Congo",
+      "natural_earth_mappings": [
+        "ne:1159320515"
+      ]
+    },
+    {
+      "code": "RO",
+      "name": "Romania",
+      "natural_earth_mappings": [
+        "ne:1159321199"
+      ]
+    },
+    {
+      "code": "RU",
+      "name": "Russia",
+      "natural_earth_mappings": [
+        "ne:1159321201"
+      ]
+    },
+    {
+      "code": "RW",
+      "name": "Rwanda",
+      "natural_earth_mappings": [
+        "ne:1159321219"
+      ]
+    },
+    {
+      "code": "SH",
+      "name": "Saint Helena",
+      "natural_earth_mappings": [
+        "ne:1159320733"
+      ]
+    },
+    {
+      "code": "KN",
+      "name": "Saint Kitts and Nevis",
+      "natural_earth_mappings": [
+        "ne:1159320983"
+      ]
+    },
+    {
+      "code": "LC",
+      "name": "Saint Lucia",
+      "natural_earth_mappings": [
+        "ne:1159321019"
+      ]
+    },
+    {
+      "code": "PM",
+      "name": "Saint Pierre and Miquelon",
+      "natural_earth_mappings": [
+        "ne:1159320647"
+      ]
+    },
+    {
+      "code": "VC",
+      "name": "Saint Vincent and the Grenadines",
+      "natural_earth_mappings": [
+        "ne:1159321409"
+      ]
+    },
+    {
+      "code": "BL",
+      "name": "Saint-Barthélemy",
+      "natural_earth_mappings": [
+        "ne:1159320633"
+      ]
+    },
+    {
+      "code": "MF",
+      "name": "Saint-Martin",
+      "natural_earth_mappings": [
+        "ne:1159320639"
+      ]
+    },
+    {
+      "code": "WS",
+      "name": "Samoa",
+      "natural_earth_mappings": [
+        "ne:1159321423"
+      ]
+    },
+    {
+      "code": "SM",
+      "name": "San Marino",
+      "natural_earth_mappings": [
+        "ne:1159321255"
+      ]
+    },
+    {
+      "code": "SA",
+      "name": "Saudi Arabia",
+      "natural_earth_mappings": [
+        "ne:1159321225"
+      ]
+    },
+    {
+      "code": "SN",
+      "name": "Senegal",
+      "natural_earth_mappings": [
+        "ne:1159321243"
+      ]
+    },
+    {
+      "code": "RS",
+      "name": "Serbia",
+      "natural_earth_mappings": [
+        "ne:1159321267"
+      ]
+    },
+    {
+      "code": "SC",
+      "name": "Seychelles",
+      "natural_earth_mappings": [
+        "ne:1159321291"
+      ]
+    },
+    {
+      "code": "SL",
+      "name": "Sierra Leone",
+      "natural_earth_mappings": [
+        "ne:1159321251"
+      ]
+    },
+    {
+      "code": "SG",
+      "name": "Singapore",
+      "natural_earth_mappings": [
+        "ne:1159321247"
+      ]
+    },
+    {
+      "code": "SX",
+      "name": "Sint Maarten",
+      "natural_earth_mappings": [
+        "ne:1159321103"
+      ]
+    },
+    {
+      "code": "SK",
+      "name": "Slovakia",
+      "natural_earth_mappings": [
+        "ne:1159321283"
+      ]
+    },
+    {
+      "code": "SI",
+      "name": "Slovenia",
+      "natural_earth_mappings": [
+        "ne:1159321285"
+      ]
+    },
+    {
+      "code": "SB",
+      "name": "Solomon Islands",
+      "natural_earth_mappings": [
+        "ne:1159321249"
+      ]
+    },
+    {
+      "code": "SO",
+      "name": "Somalia",
+      "natural_earth_mappings": [
+        "ne:1159321261"
+      ]
+    },
+    {
+      "code": "ZA",
+      "name": "South Africa",
+      "natural_earth_mappings": [
+        "ne:1159321431"
+      ]
+    },
+    {
+      "code": "GS",
+      "name": "South Georgia and the Islands",
+      "natural_earth_mappings": [
+        "ne:1159320731"
+      ]
+    },
+    {
+      "code": "KR",
+      "name": "South Korea",
+      "natural_earth_mappings": [
+        "ne:1159320985"
+      ]
+    },
+    {
+      "code": "SS",
+      "name": "South Sudan",
+      "natural_earth_mappings": [
+        "ne:1159321235"
+      ]
+    },
+    {
+      "code": "ES",
+      "name": "Spain",
+      "natural_earth_mappings": [
+        "ne:1159320587"
+      ]
+    },
+    {
+      "code": "LK",
+      "name": "Sri Lanka",
+      "natural_earth_mappings": [
+        "ne:1159321025"
+      ]
+    },
+    {
+      "code": "SD",
+      "name": "Sudan",
+      "natural_earth_mappings": [
+        "ne:1159321229"
+      ]
+    },
+    {
+      "code": "SR",
+      "name": "Suriname",
+      "natural_earth_mappings": [
+        "ne:1159321281"
+      ]
+    },
+    {
+      "code": "SE",
+      "name": "Sweden",
+      "natural_earth_mappings": [
+        "ne:1159321287"
+      ]
+    },
+    {
+      "code": "CH",
+      "name": "Switzerland",
+      "natural_earth_mappings": [
+        "ne:1159320491"
+      ]
+    },
+    {
+      "code": "SY",
+      "name": "Syria",
+      "natural_earth_mappings": [
+        "ne:1159321295"
+      ]
+    },
+    {
+      "code": "ST",
+      "name": "São Tomé and Principe",
+      "natural_earth_mappings": [
+        "ne:1159321273"
+      ]
+    },
+    {
+      "code": "TW",
+      "name": "Taiwan",
+      "natural_earth_mappings": [
+        "ne:1159321335"
+      ]
+    },
+    {
+      "code": "TJ",
+      "name": "Tajikistan",
+      "natural_earth_mappings": [
+        "ne:1159321307"
+      ]
+    },
+    {
+      "code": "TZ",
+      "name": "Tanzania",
+      "natural_earth_mappings": [
+        "ne:1159321337"
+      ]
+    },
+    {
+      "code": "TH",
+      "name": "Thailand",
+      "natural_earth_mappings": [
+        "ne:1159321305"
+      ]
+    },
+    {
+      "code": "GM",
+      "name": "The Gambia",
+      "natural_earth_mappings": [
+        "ne:1159320797"
+      ]
+    },
+    {
+      "code": "TL",
+      "name": "Timor-Leste",
+      "natural_earth_mappings": [
+        "ne:1159321313"
+      ]
+    },
+    {
+      "code": "TG",
+      "name": "Togo",
+      "natural_earth_mappings": [
+        "ne:1159321303"
+      ]
+    },
+    {
+      "code": "TO",
+      "name": "Tonga",
+      "natural_earth_mappings": [
+        "ne:1159321319"
+      ]
+    },
+    {
+      "code": "TT",
+      "name": "Trinidad and Tobago",
+      "natural_earth_mappings": [
+        "ne:1159321321"
+      ]
+    },
+    {
+      "code": "TN",
+      "name": "Tunisia",
+      "natural_earth_mappings": [
+        "ne:1159321327"
+      ]
+    },
+    {
+      "code": "TM",
+      "name": "Turkmenistan",
+      "natural_earth_mappings": [
+        "ne:1159321309"
+      ]
+    },
+    {
+      "code": "TC",
+      "name": "Turks and Caicos Islands",
+      "natural_earth_mappings": [
+        "ne:1159320737"
+      ]
+    },
+    {
+      "code": "TV",
+      "name": "Tuvalu",
+      "natural_earth_mappings": [
+        "ne:1159321333"
+      ]
+    },
+    {
+      "code": "TR",
+      "name": "Türkiye",
+      "natural_earth_mappings": [
+        "ne:1159321331"
+      ]
+    },
+    {
+      "code": "UG",
+      "name": "Uganda",
+      "natural_earth_mappings": [
+        "ne:1159321343"
+      ]
+    },
+    {
+      "code": "UA",
+      "name": "Ukraine",
+      "natural_earth_mappings": [
+        "ne:1159321345"
+      ]
+    },
+    {
+      "code": "AE",
+      "name": "United Arab Emirates",
+      "natural_earth_mappings": [
+        "ne:1159320329"
+      ]
+    },
+    {
+      "code": "GB",
+      "name": "United Kingdom",
+      "natural_earth_mappings": [
+        "ne:1159320713"
+      ]
+    },
+    {
+      "code": "US",
+      "name": "United States",
+      "natural_earth_mappings": [
+        "ne:1159321369"
+      ]
+    },
+    {
+      "code": "VI",
+      "name": "United States Virgin Islands",
+      "natural_earth_mappings": [
+        "ne:1159321371"
+      ]
+    },
+    {
+      "code": "UY",
+      "name": "Uruguay",
+      "natural_earth_mappings": [
+        "ne:1159321353"
+      ]
+    },
+    {
+      "code": "UZ",
+      "name": "Uzbekistan",
+      "natural_earth_mappings": [
+        "ne:1159321405"
+      ]
+    },
+    {
+      "code": "VU",
+      "name": "Vanuatu",
+      "natural_earth_mappings": [
+        "ne:1159321421"
+      ]
+    },
+    {
+      "code": "VA",
+      "name": "Vatican City",
+      "natural_earth_mappings": [
+        "ne:1159321407"
+      ]
+    },
+    {
+      "code": "VE",
+      "name": "Venezuela",
+      "natural_earth_mappings": [
+        "ne:1159321411"
+      ]
+    },
+    {
+      "code": "VN",
+      "name": "Vietnam",
+      "natural_earth_mappings": [
+        "ne:1159321417"
+      ]
+    },
+    {
+      "code": "WF",
+      "name": "Wallis and Futuna Islands",
+      "natural_earth_mappings": [
+        "ne:1159320649"
+      ]
+    },
+    {
+      "code": "YE",
+      "name": "Yemen",
+      "natural_earth_mappings": [
+        "ne:1159321425"
+      ]
+    },
+    {
+      "code": "ZM",
+      "name": "Zambia",
+      "natural_earth_mappings": [
+        "ne:1159321439"
+      ]
+    },
+    {
+      "code": "ZW",
+      "name": "Zimbabwe",
+      "natural_earth_mappings": [
+        "ne:1159321441"
+      ]
+    },
+    {
+      "code": "AX",
+      "name": "Åland Islands",
+      "natural_earth_mappings": [
+        "ne:1159320621"
+      ]
+    }
+  ],
+  "manual_only_features": [
+    {
+      "natural_earth_id": 1159320723,
+      "name": "British Indian Ocean Territory",
+      "reason": "disputed/indeterminate or missing unique ISO alpha-2 mapping"
+    },
+    {
+      "natural_earth_id": 1159320711,
+      "name": "Falkland Islands / Malvinas",
+      "reason": "disputed/indeterminate or missing unique ISO alpha-2 mapping"
+    },
+    {
+      "natural_earth_id": 1159321259,
+      "name": "Somaliland",
+      "reason": "disputed/indeterminate or missing unique ISO alpha-2 mapping"
+    },
+    {
+      "natural_earth_id": 1159321223,
+      "name": "Western Sahara",
+      "reason": "disputed/indeterminate or missing unique ISO alpha-2 mapping"
+    },
+    {
+      "natural_earth_id": 1159321007,
+      "name": "Kosovo",
+      "reason": "disputed/indeterminate or missing unique ISO alpha-2 mapping"
+    },
+    {
+      "natural_earth_id": 1159320895,
+      "name": "Israel",
+      "reason": "disputed/indeterminate or missing unique ISO alpha-2 mapping"
+    },
+    {
+      "natural_earth_id": 1159320899,
+      "name": "Palestine",
+      "reason": "disputed/indeterminate or missing unique ISO alpha-2 mapping"
+    },
+    {
+      "natural_earth_id": 1159320531,
+      "name": "Northern Cyprus",
+      "reason": "disputed/indeterminate or missing unique ISO alpha-2 mapping"
+    },
+    {
+      "natural_earth_id": 1159320363,
+      "name": "Indian Ocean Territories",
+      "reason": "multiple Natural Earth features share ISO alpha-2 mapping; manually resolve via sovereign region list"
+    },
+    {
+      "natural_earth_id": 1159320353,
+      "name": "Ashmore and Cartier Islands",
+      "reason": "multiple Natural Earth features share ISO alpha-2 mapping; manually resolve via sovereign region list"
+    },
+    {
+      "natural_earth_id": 1159320963,
+      "name": "Siachen Glacier",
+      "reason": "disputed/indeterminate or missing unique ISO alpha-2 mapping"
+    },
+    {
+      "natural_earth_id": 1159320335,
+      "name": "Antarctica",
+      "reason": "disputed/indeterminate or missing unique ISO alpha-2 mapping"
+    }
+  ]
+}

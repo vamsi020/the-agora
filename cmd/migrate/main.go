@@ -20,10 +20,12 @@ var migrationUp = []struct {
 	path    string
 }{
 	{version: "1", path: "000001_initial_schema.up.sql"},
+	{version: "2", path: "000002_unlimited_submissions.up.sql"},
 }
 
 var migrationDown = map[string]string{
 	"1": "000001_initial_schema.down.sql",
+	"2": "000002_unlimited_submissions.down.sql",
 }
 
 func main() {
@@ -69,7 +71,7 @@ func main() {
 				fatal("unable to read embedded migration")
 			}
 			if err := applyMigration(db, migration.version, string(sqlText)); err != nil {
-				fatal("migration 1 failed atomically")
+				fatal(fmt.Sprintf("migration %s failed atomically", migration.version))
 			}
 		}
 		fmt.Println("migration up complete")

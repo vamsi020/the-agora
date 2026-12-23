@@ -1,0 +1,154 @@
+{
+  "fixture_version": 1,
+  "synthetic": true,
+  "catalog": {
+    "catalog_version": 1,
+    "source_dataset": "Natural Earth 1:50m Admin-0 Countries 5.1.1",
+    "required_projection": [
+      {
+        "code": "US",
+        "name": "United States"
+      }
+    ],
+    "projection_order": "display name, then code",
+    "forbidden_public_fields": [
+      "geometry",
+      "coordinates",
+      "natural_earth_mappings",
+      "provenance"
+    ]
+  },
+  "resolution_vectors": [
+    {
+      "name": "unambiguous-us-inland-synthetic",
+      "point": {
+        "latitude": 39.7392,
+        "longitude": -104.9903
+      },
+      "expected": {
+        "status": 200,
+        "region_code": "US",
+        "catalog_version": 1
+      },
+      "note": "Synthetic inland coordinate for the 1:50m coastline scale."
+    },
+    {
+      "name": "zero-polygons-ocean",
+      "point": {
+        "latitude": 0,
+        "longitude": 0
+      },
+      "expected": {
+        "status": 404,
+        "code": "REGION_NOT_RESOLVED"
+      }
+    },
+    {
+      "name": "shared-boundary-ambiguous",
+      "geometry_kind": "shared-boundary",
+      "expected": {
+        "status": 409,
+        "code": "REGION_AMBIGUOUS"
+      }
+    },
+    {
+      "name": "polygon-hole-exterior",
+      "geometry_kind": "hole",
+      "expected": {
+        "status": 404,
+        "code": "REGION_NOT_RESOLVED"
+      }
+    },
+    {
+      "name": "antimeridian-west",
+      "geometry_kind": "antimeridian",
+      "point": {
+        "latitude": 0,
+        "longitude": -179.999
+      },
+      "expected": {
+        "resolution": "deterministic"
+      }
+    },
+    {
+      "name": "disputed-feature",
+      "geometry_kind": "disputed",
+      "expected": {
+        "status": 409,
+        "code": "REGION_AMBIGUOUS"
+      }
+    },
+    {
+      "name": "hole-boundary-excluded-exact",
+      "geometry_kind": "hole-boundary",
+      "point": {
+        "latitude": 3,
+        "longitude": 5
+      },
+      "expected": {
+        "status": 404,
+        "code": "REGION_NOT_RESOLVED"
+      },
+      "note": "Point exactly on a hole edge is excluded from the enclosing polygon."
+    },
+    {
+      "name": "adjacent-shared-boundary-ambiguous",
+      "geometry_kind": "shared-boundary",
+      "point": {
+        "latitude": 5,
+        "longitude": 5
+      },
+      "expected": {
+        "status": 409,
+        "code": "REGION_AMBIGUOUS"
+      },
+      "note": "Shared outer boundary is contained by both adjacent polygons."
+    }
+  ],
+  "validation_vectors": [
+    {
+      "name": "latitude-too-high",
+      "body": {
+        "latitude": 90.0001,
+        "longitude": 0
+      },
+      "expected": "VALIDATION_ERROR"
+    },
+    {
+      "name": "longitude-too-low",
+      "body": {
+        "latitude": 0,
+        "longitude": -180.0001
+      },
+      "expected": "VALIDATION_ERROR"
+    },
+    {
+      "name": "numeric-string",
+      "body": {
+        "latitude": "0",
+        "longitude": 0
+      },
+      "expected": "VALIDATION_ERROR"
+    },
+    {
+      "name": "unknown-property",
+      "body": {
+        "latitude": 0,
+        "longitude": 0,
+        "extra": true
+      },
+      "expected": "VALIDATION_ERROR"
+    }
+  ],
+  "resolver_rules": {
+    "geometry": "MultiPolygon including holes",
+    "antimeridian": "split-or-normalize before containment",
+    "shared_boundary": "contained by each adjacent polygon and therefore ambiguous",
+    "manual_fallback_on": [
+      "REGION_NOT_RESOLVED",
+      "REGION_AMBIGUOUS",
+      "RESOLVER_UNAVAILABLE"
+    ],
+    "coordinates_echoed": false
+  }
+}
