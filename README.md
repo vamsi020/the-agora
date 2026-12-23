@@ -1,43 +1,60 @@
-# the-agora
+# Agora
 
-## Foundation quickstart
+Agora is an open-source, privacy-first civic reflection application. Citizens submit one free-text reflection per UTC week and receive macro-level community pulse snapshots. Individual reflections are not published in a public feed.
 
-This checkout provides the 003-a through 003-c container/module foundation: isolated PostgreSQL schemas, HTTPS API health, worker scheduler liveness, and persistence transaction primitives. Product submission/Pulse routes and a real LLM provider are implemented by later specs.
+## Project status
 
-1. Copy a local environment file and set the required development values:
+The MVP specifications are approved and implementation is in progress. Issue #3 provides the Compose, PostgreSQL, migration, health, and persistence foundation. Product submission/Pulse routes and a real LLM provider are implemented by later specs.
+
+## Quickstart
+
+### Prerequisites
+
+- Go 1.24 or the version in `go.mod`
+- Docker or Podman with Docker Compose compatibility
+- OpenSSL for local development certificates
+- Flutter setup will be documented by later Flutter specs
+
+1. Copy the environment template:
 
    ```sh
    cp .env.example .env
    ```
 
-2. Build and validate the Compose stack:
+2. Fill local-only secrets in `.env`. Never commit it.
+
+3. Generate a local development certificate and key:
+
+   ```sh
+   mkdir -p dev-certs
+   openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
+     -keyout dev-certs/localhost.key -out dev-certs/localhost.crt \
+     -subj '/CN=localhost'
+   ```
+
+4. Validate and build the Compose stack:
 
    ```sh
    docker compose config --quiet
    docker compose build
-   ```
-
-3. If runtime validation is available:
-
-   ```sh
    docker compose up --build --detach --wait
    docker compose ps
    docker compose down
    ```
 
-PostgreSQL publishes only `127.0.0.1:5432`; the API HTTPS health server publishes only `127.0.0.1:8443`. The worker has no published host port. 003-b creates the `self` and `town` schemas, the migration ledger, runtime roles, exact tables, constraints, and least-privilege grants. Restarting does not remove the `agora-db` volume; do not use `docker compose down -v`.
+PostgreSQL publishes only `127.0.0.1:5432`; the API HTTPS health server publishes only `127.0.0.1:8443`. The worker has no published host port. Restarting does not remove `agora-db`; `docker compose down -v` is destructive and excluded from normal rollback.
 
-The API HTTPS healthcheck uses `/healthcheck` inside the scratch runtime and validates `AGORA_TLS_CA_FILE` (default `/run/config/dev-ca.crt`); mount the development CA there. The healthcheck does not disable certificate verification.
+The API healthcheck verifies `AGORA_TLS_CA_FILE` at `/run/config/dev-ca.crt` and does not disable certificate verification. Mount development certificates only from `dev-certs/`.
 
 ## Migration operations
 
-`migrate up` is the only automatic Compose operation. `migrate version` reports applied versions. Down migrations are destructive and deliberately manual; run them explicitly only after review:
+`migrate up` is the only automatic Compose operation. `migrate version` reports applied versions. Down migrations are destructive and deliberately manual:
 
 ```sh
-docker compose run --rm migrate down -confirm 1
+ docker compose run --rm migrate down -confirm 1
 ```
 
-The command requires a second typed `down 1` confirmation. The migration performs its down SQL and ledger deletion in one transaction. Compose startup never invokes down. `docker compose down` (without `-v`) preserves `agora-db`; volume deletion is a separate destructive operation.
+The command requires a second typed `down 1` confirmation. Compose startup never invokes down.
 
 ## Development commands
 
@@ -45,16 +62,29 @@ The command requires a second typed `down 1` confirmation. The migration perform
 go mod tidy
 gofmt -w cmd/api/main.go cmd/migrate/main.go cmd/worker/main.go cmd/healthcheck/main.go internal/db/transaction_test.go internal/town/town_test.go internal/retention/retention_test.go
 go test ./...
+go test -race ./...
+docker compose config --quiet
+docker compose build
+git diff --check
 ```
 
-Live PostgreSQL transaction, Town publication, and retention tests require `AGORA_TEST_DATABASE_URL`. They do not start containers automatically. Ordinary unit runs skip these integration tests unless an explicit database URL is provided. Operators should use a disposable PostgreSQL database or ephemeral container and never use `down -v` for normal verification.
+Live PostgreSQL transaction, Town publication, and retention tests require `AGORA_TEST_DATABASE_URL`. They do not start containers automatically. Ordinary unit runs skip these integration tests unless an explicit database URL is provided.
 
-## Architecture boundary
+## Architecture and privacy
 
-- `db` is isolated on the internal backend network and uses a persistent named volume.
-- `migrate` runs once, after PostgreSQL health, and is the only Compose service with migration credentials.
-- `api` is on the backend network only and is given API database, HMAC, and TLS configuration.
-- `worker` is on the backend and external egress networks and is given worker database and AI provider configuration only.
-- The runtime containers are non-root, read-only, and drop all Linux capabilities.
+- Architecture: `docs/architecture.md`
+- Privacy and data handling: `docs/privacy.md`
+- API: `docs/api.md`
+- AI evaluation: `docs/ai-evaluation.md`
 
-Raw reflections, precise coordinates, IP addresses, and session tokens must never be persisted or logged. Production secrets are supplied through individual environment variables, never by forwarding an entire environment file.
+The `db` service is on the internal backend network and uses a persistent named volume. `migrate` receives migration credentials only. `api` receives API database, HMAC, and TLS configuration but no AI credentials. `worker` receives worker database and AI configuration but no TLS or install/payload HMAC secrets.
+
+Raw reflections, precise coordinates, IP addresses, and session tokens must never be persisted or logged.
+
+## Contributing and security
+
+Read `CONTRIBUTING.md`. Report vulnerabilities through `.github/SECURITY.md`. Fill `.github/pull_request_template.md` for every PR. Review `docs/repository-settings.md` before public release.
+
+## License
+
+Apache-2.0. Third-party provenance is in `docs/third-party.md`; legal review remains a public-release gate.

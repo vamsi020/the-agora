@@ -1,0 +1,43 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+/dev-certs/
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.keystore.properties
+*.mobileprovision
+
+# IDE and local configuration
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Go
+bin/
+coverage/
+*.test
+*.out
+*.prof
+
+# Flutter/Dart
+.dart_tool/
+.packages
+.pub-cache/
+flutter_*.png
+/build/
+/mobile/build/
+/mobile/.dart_tool/
+/mobile/coverage/
+
+# Java/Android signing and build output
+/android/*.jks
+/android/key.properties
+/android/app/*.jks
+
+# Docker and local state
+*.log
