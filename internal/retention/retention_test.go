@@ -1,6 +1,7 @@
 package retention
 
 import (
+	"context"
 	"database/sql"
 	"os"
 	"testing"
@@ -11,9 +12,14 @@ import (
 
 func integrationDB(t *testing.T) *sql.DB {
 	t.Helper()
-	dsn := os.Getenv("AGORA_TEST_DATABASE_URL")
+	return roleDB(t, "AGORA_TEST_DATABASE_URL")
+}
+
+func roleDB(t *testing.T, name string) *sql.DB {
+	t.Helper()
+	dsn := os.Getenv(name)
 	if dsn == "" {
-		t.Skip("AGORA_TEST_DATABASE_URL is required for PostgreSQL integration tests")
+		t.Skipf("%s is required for PostgreSQL integration tests", name)
 	}
 	database, err := sql.Open("postgres", dsn)
 	if err != nil {
@@ -29,6 +35,8 @@ func integrationDB(t *testing.T) *sql.DB {
 
 func TestPurgeExpiredSubmissionsBoundaryAndIdempotence(t *testing.T) {
 	database := integrationDB(t)
+	workerDB := roleDB(t, "AGORA_WORKER_DB_DSN")
+	ctx := context.Background()
 	for _, relation := range []string{"self.submissions", "town.weekly_snapshots"} {
 		var exists bool
 		if err := database.QueryRow(`SELECT to_regclass($1) IS NOT NULL`, relation).Scan(&exists); err != nil {
@@ -63,7 +71,7 @@ func TestPurgeExpiredSubmissionsBoundaryAndIdempotence(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	deleted, err := PurgeExpiredSubmissionsAt(database, now)
+	deleted, err := PurgeExpiredSubmissionsAt(ctx, workerDB, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +99,7 @@ func TestPurgeExpiredSubmissionsBoundaryAndIdempotence(t *testing.T) {
 		t.Fatalf("retained submission = %s, want the 29-day row", retainedID)
 	}
 
-	deleted, err = PurgeExpiredSubmissionsAt(database, now)
+	deleted, err = PurgeExpiredSubmissionsAt(ctx, workerDB, now)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -42,6 +42,8 @@ func TestEmbeddedMigrationFilesExist(t *testing.T) {
 	for _, path := range []string{
 		"000001_initial_schema.up.sql",
 		"000001_initial_schema.down.sql",
+		"000002_unlimited_submissions.up.sql",
+		"000002_unlimited_submissions.down.sql",
 	} {
 		if _, err := migrationfiles.Read(path); err != nil {
 			t.Fatalf("missing embedded migration %s: %v", path, err)
@@ -144,6 +146,154 @@ func ensureInitialMigration(t *testing.T, database *sql.DB) {
 	}
 	if err := applyMigration(database, "1", string(up)); err != nil {
 		t.Fatalf("first migration: %v", err)
+	}
+}
+
+func TestUnlimitedSubmissionsMigrationContract(t *testing.T) {
+	up, err := migrationfiles.Read("000002_unlimited_submissions.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	down, err := migrationfiles.Read("000002_unlimited_submissions.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	upSQL := string(up)
+	for _, required := range []string{
+		"DROP TABLE self.weekly_rate_limits",
+		"DROP COLUMN weekly_pseudonym",
+		"DROP COLUMN week_start",
+		"GRANT SELECT, INSERT ON self.submissions TO agora_api",
+		"GRANT SELECT, INSERT, DELETE ON self.sessions TO agora_api",
+	} {
+		if !strings.Contains(upSQL, required) {
+			t.Fatalf("000002 up migration missing contract: %s", required)
+		}
+	}
+	if strings.Contains(upSQL, "AGORA_HMAC_SECRET") || strings.Contains(upSQL, "X-Agora-Install-ID") {
+		t.Fatal("000002 restored an install identity contract")
+	}
+	downSQL := string(down)
+	for _, required := range []string{
+		"MANUAL, DESTRUCTIVE, AND LOSSY",
+		"CREATE TABLE self.weekly_rate_limits",
+		"ADD COLUMN weekly_pseudonym",
+		"ADD COLUMN week_start",
+	} {
+		if !strings.Contains(downSQL, required) {
+			t.Fatalf("000002 down migration missing rollback warning/object: %s", required)
+		}
+	}
+}
+
+func ensureUnlimitedMigration(t *testing.T, database *sql.DB) {
+	t.Helper()
+	ensureInitialMigration(t, database)
+	applied, err := migrationApplied(database, "2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if applied {
+		return
+	}
+	up, err := migrationfiles.Read("000002_unlimited_submissions.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := applyMigration(database, "2", string(up)); err != nil {
+		t.Fatalf("unlimited submissions migration: %v", err)
+	}
+}
+
+func TestLiveUnlimitedSubmissionsSchemaAndPrivileges(t *testing.T) {
+	database := integrationDB(t)
+	migrationDB := roleDB(t, "AGORA_MIGRATION_DB_DSN")
+	ensureUnlimitedMigration(t, migrationDB)
+
+	for _, column := range []string{"weekly_pseudonym", "week_start"} {
+		var exists bool
+		if err := database.QueryRow(`SELECT EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'self' AND table_name = 'sessions' AND column_name = $1
+		)`, column).Scan(&exists); err != nil {
+			t.Fatal(err)
+		}
+		if exists {
+			t.Fatalf("self.sessions.%s survived migration 000002", column)
+		}
+	}
+	var weeklyTableExists bool
+	if err := database.QueryRow(`SELECT to_regclass('self.weekly_rate_limits') IS NOT NULL`).Scan(&weeklyTableExists); err != nil {
+		t.Fatal(err)
+	}
+	if weeklyTableExists {
+		t.Fatal("self.weekly_rate_limits survived migration 000002")
+	}
+
+	for _, privilege := range []string{"SELECT", "INSERT", "DELETE"} {
+		var allowed bool
+		if err := database.QueryRow(`SELECT has_table_privilege('agora_api', 'self.sessions', $1)`, privilege).Scan(&allowed); err != nil {
+			t.Fatal(err)
+		}
+		if !allowed {
+			t.Fatalf("agora_api lacks %s on self.sessions", privilege)
+		}
+	}
+	for _, privilege := range []string{"SELECT", "INSERT"} {
+		var allowed bool
+		if err := database.QueryRow(`SELECT has_table_privilege('agora_api', 'self.submissions', $1)`, privilege).Scan(&allowed); err != nil {
+			t.Fatal(err)
+		}
+		if !allowed {
+			t.Fatalf("agora_api lacks %s on self.submissions", privilege)
+		}
+	}
+}
+
+func TestLiveUnlimitedSubmissionsDownPreservesAnonymousSessions(t *testing.T) {
+	database := integrationDB(t)
+	migrationDB := roleDB(t, "AGORA_MIGRATION_DB_DSN")
+	ensureUnlimitedMigration(t, migrationDB)
+
+	const tokenHex = "630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd"
+	if _, err := database.Exec(`INSERT INTO self.sessions(token_hash, created_at, expires_at)
+		VALUES (decode($1, 'hex'), now(), now() + interval '15 minutes')`, tokenHex); err != nil {
+		t.Fatalf("insert anonymous session: %v", err)
+	}
+
+	down, err := migrationfiles.Read("000002_unlimited_submissions.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := applyDownMigration(migrationDB, "2", string(down)); err != nil {
+		t.Fatalf("down migration 000002: %v", err)
+	}
+
+	var weeklyPseudonym, weekStart any
+	if err := database.QueryRow(`SELECT weekly_pseudonym, week_start FROM self.sessions WHERE token_hash = decode($1, 'hex')`, tokenHex).Scan(&weeklyPseudonym, &weekStart); err != nil {
+		t.Fatal(err)
+	}
+	if weeklyPseudonym != nil || weekStart != nil {
+		t.Fatalf("restored legacy values = (%v, %v), want NULL, NULL", weeklyPseudonym, weekStart)
+	}
+	var weeklyTableExists, ledgerApplied bool
+	if err := database.QueryRow(`SELECT to_regclass('self.weekly_rate_limits') IS NOT NULL`).Scan(&weeklyTableExists); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.QueryRow(`SELECT EXISTS (SELECT 1 FROM agora_migration.ledger WHERE version = '2')`).Scan(&ledgerApplied); err != nil {
+		t.Fatal(err)
+	}
+	if !weeklyTableExists || ledgerApplied {
+		t.Fatalf("down state table=%v migration-2-ledger=%v, want true/false", weeklyTableExists, ledgerApplied)
+	}
+	for _, privilege := range []string{"SELECT", "INSERT", "DELETE"} {
+		var allowed bool
+		if err := database.QueryRow(`SELECT has_table_privilege('agora_api', 'self.weekly_rate_limits', $1)`, privilege).Scan(&allowed); err != nil {
+			t.Fatal(err)
+		}
+		if !allowed {
+			t.Fatalf("agora_api lacks %s on restored weekly table", privilege)
+		}
 	}
 }
 
@@ -341,7 +491,7 @@ func TestLiveDownMigrationRequiresAppliedLedgerAndRollsBackFailure(t *testing.T)
 func TestLiveRuntimeRoleDenials(t *testing.T) {
 	_ = integrationDB(t)
 	migrationDB := roleDB(t, "AGORA_MIGRATION_DB_DSN")
-	ensureInitialMigration(t, migrationDB)
+	ensureUnlimitedMigration(t, migrationDB)
 	apiDB := roleDB(t, "AGORA_API_DB_DSN")
 	workerDB := roleDB(t, "AGORA_WORKER_DB_DSN")
 
@@ -372,6 +522,8 @@ func TestLiveRuntimeRoleDenials(t *testing.T) {
 	}
 
 	assertAllowed(t, apiDB, "api self.submissions select", `SELECT count(id) FROM self.submissions`)
+	assertAllowed(t, apiDB, "api session retention delete", `SELECT count(*) FROM self.sessions`)
+	assertDeniedExec(t, apiDB, "api self submission update", `UPDATE self.submissions SET processing_state = 'failed' WHERE false`)
 	assertAllowed(t, apiDB, "api town snapshot select", `SELECT count(*) FROM town.weekly_snapshots`)
 	assertDeniedExec(t, apiDB, "api town snapshot insert", `INSERT INTO town.weekly_snapshots(region_code, week_start, state, total_submissions) VALUES ('US', '2026-12-21', 'partial', 1)`)
 	assertDeniedExec(t, apiDB, "api town snapshot delete", `DELETE FROM town.weekly_snapshots`)
@@ -382,8 +534,11 @@ func TestLiveRuntimeRoleDenials(t *testing.T) {
 	assertDeniedExec(t, apiDB, "api create role", `CREATE ROLE agora_api_escape`)
 
 	assertAllowed(t, workerDB, "worker submission id select", `SELECT count(id) FROM self.submissions`)
+	var workerCanDelete bool
+	if err := workerDB.QueryRow(`SELECT has_table_privilege(current_user, 'self.submissions', 'DELETE')`).Scan(&workerCanDelete); err != nil || !workerCanDelete {
+		t.Fatalf("worker retention delete privilege unavailable: %v", err)
+	}
 	assertDeniedQuery(t, workerDB, "worker session access", `SELECT count(*) FROM self.sessions`)
-	assertDeniedQuery(t, workerDB, "worker rate-limit access", `SELECT count(*) FROM self.weekly_rate_limits`)
 	assertDeniedQuery(t, workerDB, "worker payload_hmac select", `SELECT payload_hmac FROM self.submissions LIMIT 1`)
 	assertDeniedQuery(t, workerDB, "worker migration ledger access", `SELECT count(*) FROM agora_migration.ledger`)
 	assertDeniedExec(t, workerDB, "worker submission insert", `INSERT INTO self.submissions(id, week_start, region_code, region_catalog_version, scrubbed_text, payload_hmac, processing_state) VALUES ('00000000-0000-0000-0000-000000000001', '2026-12-21', 'US', 1, 'synthetic', decode(repeat('00', 32), 'hex'), 'accepted')`)

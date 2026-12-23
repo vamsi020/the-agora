@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contract": "agora-http-contract",
+  "version": 1,
+  "synthetic": true,
+  "base_path": "/v1",
+  "common_response_headers": {
+    "required": ["Cache-Control", "X-Content-Type-Options"],
+    "values": {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    }
+  },
+  "schemas": {
+    "UUID": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "CanonicalUUID": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "RegionCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "CatalogVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ProblemItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "status", "code"],
+      "properties": {
+        "field": { "type": "string", "minLength": 1 },
+        "status": { "type": "integer" },
+        "code": { "type": "string", "const": "INVALID" }
+      }
+    },
+    "Problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "title", "status", "detail", "code", "instance"],
+      "properties": {
+        "type": { "type": "string", "pattern": "^urn:agora:error:[A-Z_]+$" },
+        "title": { "type": "string", "minLength": 1 },
+        "status": { "type": "integer" },
+        "detail": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "pattern": "^[A-Z_]+$" },
+        "instance": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+        "errors": { "type": "array", "items": { "$ref": "#/schemas/ProblemItem" } }
+      }
+    },
+    "RegionList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalog_version", "regions"],
+      "properties": {
+        "catalog_version": { "$ref": "#/schemas/CatalogVersion" },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "name"],
+            "properties": {
+              "code": { "$ref": "#/schemas/RegionCode" },
+              "name": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "ResolveRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["latitude", "longitude"],
+      "properties": {
+        "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+        "longitude": { "type": "number", "minimum": -180, "maximum": 180 }
+      }
+    },
+    "ResolveResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region_code", "catalog_version"],
+      "properties": {
+        "region_code": { "$ref": "#/schemas/RegionCode" },
+        "catalog_version": { "$ref": "#/schemas/CatalogVersion" }
+      }
+    },
+    "SessionResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["token", "expires_at", "week_start"],
+      "properties": {
+        "token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+        "expires_at": { "type": "string", "format": "date-time" },
+        "week_start": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+      }
+    },
+    "SubmissionRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["submission_id", "text", "region_code", "region_catalog_version"],
+      "properties": {
+        "submission_id": { "$ref": "#/schemas/UUID" },
+        "text": { "type": "string", "minLength": 1 },
+        "region_code": { "$ref": "#/schemas/RegionCode" },
+        "region_catalog_version": { "$ref": "#/schemas/CatalogVersion" }
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["submission_id", "week_start", "status"],
+      "properties": {
+        "submission_id": { "$ref": "#/schemas/CanonicalUUID" },
+        "week_start": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "status": { "type": "string", "const": "accepted" }
+      }
+    },
+    "Health": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service", "status"],
+      "properties": {
+        "service": { "type": "string", "const": "api" },
+        "status": { "type": "string", "const": "healthy" }
+      }
+    }
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/v1/health",
+      "authentication": false,
+      "request_body_bytes": null,
+      "responses": { "200": { "schema": "#/schemas/Health", "content_type": "application/json" }, "405": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "headers": ["Allow"] } }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/regions",
+      "authentication": false,
+      "request_body_bytes": null,
+      "responses": { "200": { "schema": "#/schemas/RegionList", "content_type": "application/json" } }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/regions/resolve",
+      "authentication": false,
+      "request_content_type": "application/json",
+      "request_body_bytes": 1024,
+      "request_schema": "#/schemas/ResolveRequest",
+      "responses": { "200": { "schema": "#/schemas/ResolveResponse", "content_type": "application/json" }, "404": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code": "REGION_NOT_RESOLVED" }, "409": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code": "REGION_AMBIGUOUS" }, "429": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code": "NETWORK_LIMIT", "headers": ["Retry-After"] }, "503": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code": "RESOLVER_UNAVAILABLE" } }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/sessions",
+      "authentication": false,
+      "request_body_bytes": 1024,
+      "request_body": "empty",
+      "forbidden_headers": ["X-Agora-Install-ID"],
+      "responses": { "201": { "schema": "#/schemas/SessionResponse", "content_type": "application/json" }, "429": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code": "NETWORK_LIMIT", "headers": ["Retry-After"] } }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/submissions",
+      "authentication": "Bearer 43-character unpadded base64url token",
+      "request_content_type": "application/json",
+      "request_body_bytes": 16384,
+      "request_schema": "#/schemas/SubmissionRequest",
+      "responses": { "201": { "schema": "#/schemas/Receipt", "content_type": "application/json" }, "200": { "schema": "#/schemas/Receipt", "content_type": "application/json" }, "401": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code": "SESSION_INVALID" }, "409": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code_one_of": ["SUBMISSION_CONFLICT", "REGION_CATALOG_STALE"] }, "429": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code": "NETWORK_LIMIT", "headers": ["Retry-After"] }, "503": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code_one_of": ["SCRUBBER_UNAVAILABLE", "STORAGE_UNAVAILABLE"] } }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/submissions/{uuid}/receipt",
+      "authentication": "receipt capability in path",
+      "path_parameters": { "uuid": "#/schemas/UUID" },
+      "request_body_bytes": null,
+      "responses": { "200": { "schema": "#/schemas/Receipt", "content_type": "application/json" }, "404": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code": "RECEIPT_NOT_FOUND" }, "429": { "schema": "#/schemas/Problem", "content_type": "application/problem+json", "code": "NETWORK_LIMIT", "headers": ["Retry-After"] } }
+    }
+  ],
+  "common_error_statuses": [400, 404, 405, 413],
+  "forbidden_fields": ["raw_text", "scrubbed_text", "install_uuid", "weekly_pseudonym", "token_hash", "payload_hmac", "coordinates", "ip_address", "session_id"],
+  "examples": {
+    "problem": {
+      "type": "urn:agora:error:VALIDATION_ERROR",
+      "title": "Validation failed",
+      "status": 400,
+      "detail": "Request validation failed.",
+      "code": "VALIDATION_ERROR",
+      "instance": "b1d4c0f7c0e54f1a8f0e6a2f7c3b9d10",
+      "errors": [{ "field": "text", "status": 400, "code": "INVALID" }]
+    },
+    "resolve_request": { "latitude": 40.7128, "longitude": -74.006 },
+    "resolve_response": { "region_code": "US", "catalog_version": 1 },
+    "session_response": { "token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "expires_at": "2026-12-23T12:15:00Z", "week_start": "2026-12-21" },
+    "submission_request": { "submission_id": "11111111-1111-4111-8111-111111111111", "text": "A synthetic civic reflection.", "region_code": "US", "region_catalog_version": 1 },
+    "receipt": { "submission_id": "11111111-1111-4111-8111-111111111111", "week_start": "2026-12-21", "status": "accepted" },
+    "health": { "service": "api", "status": "healthy" },
+    "region_list": { "catalog_version": 1, "regions": [{ "code": "US", "name": "United States" }] }
+  }
+}

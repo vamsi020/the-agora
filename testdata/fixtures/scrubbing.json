@@ -1,0 +1,85 @@
+{
+  "fixture_version": 1,
+  "synthetic": true,
+  "normalization_vectors": [
+    {
+      "name": "nfc-crlf-trim",
+      "input": "  Cafe\u0301\r\nSynthetic line\rSecond line  ",
+      "normalized": "Café\nSynthetic line\nSecond line"
+    },
+    {
+      "name": "valid-one-code-point",
+      "input": "X",
+      "accepted": true
+    },
+    {
+      "name": "valid-two-thousand-code-points",
+      "code_points": 2000,
+      "accepted": true
+    },
+    {
+      "name": "empty-after-trim",
+      "input": " \r\n ",
+      "accepted": false,
+      "code": "VALIDATION_ERROR"
+    },
+    {
+      "name": "two-thousand-one-code-points",
+      "code_points": 2001,
+      "accepted": false,
+      "code": "VALIDATION_ERROR"
+    },
+    {
+      "name": "nul-rejected",
+      "input": "Synthetic\u0000text",
+      "accepted": false,
+      "code": "VALIDATION_ERROR"
+    }
+  ],
+  "canaries": [
+    { "name": "email", "input": "Contact atlas.canary@example.invalid today.", "expected": "Contact [EMAIL] today." },
+    { "name": "phone", "input": "Call +44 020 7946 0958 today.", "expected": "Call [PHONE] today." },
+    { "name": "url", "input": "See https://fixture.example.invalid/canary for details.", "expected": "See [URL] for details." },
+    { "name": "ip", "input": "Node 192.0.2.44 reported a synthetic issue.", "expected": "Node [IP] reported a synthetic issue." },
+    { "name": "address", "input": "Meet at 123 Example Quay, Testville.", "expected": "Meet at [ADDRESS]." },
+    { "name": "person", "input": "Dr. Rowan Canary shared a thought.", "expected": "[PERSON] shared a thought." },
+    { "name": "multiline-preserved", "input": "Line one\natlas.canary@example.invalid\nLine three", "expected": "Line one\n[EMAIL]\nLine three" }
+  ],
+  "false_positives": [
+    { "name": "ordinary-capitalization", "input": "Spring changes the bus schedule.", "expected": "Spring changes the bus schedule." },
+    { "name": "product-name", "input": "The Canary Model 2 remains available.", "expected": "The Canary Model 2 remains available." },
+    { "name": "numeric-measurement", "input": "The route is 12 metres wide.", "expected": "The route is 12 metres wide." },
+    { "name": "ordinary-order", "input": "People First asked for a public review.", "expected": "People First asked for a public review." }
+  ],
+  "overlap_vectors": [
+    {
+      "name": "longest-match-first",
+      "input": "Synthetic address ending in fixture.invalid",
+      "contract": "A recognizer span fully containing another span wins before tie-breaking."
+    },
+    {
+      "name": "fixed-category-tie-break",
+      "contract": "EMAIL > URL > IP > PHONE > ADDRESS > PERSON"
+    }
+  ],
+  "placeholders": [
+    "[EMAIL]",
+    "[PHONE]",
+    "[URL]",
+    "[IP]",
+    "[ADDRESS]",
+    "[PERSON]"
+  ],
+  "limits": {
+    "input_code_points_min": 1,
+    "input_code_points_max": 2000,
+    "output_code_points_max": 8000,
+    "timeout_ms": 250
+  },
+  "failure": {
+    "timeout_code": "SCRUBBER_UNAVAILABLE",
+    "status": 503,
+    "stores_nothing": true,
+    "external_calls": false
+  }
+}

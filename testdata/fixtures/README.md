@@ -1,10 +1,11 @@
 # Synthetic test fixtures
 
-All fixtures in this directory and all future fixture sources must be synthetic.
+All fixtures in this directory and all future fixture sources are synthetic.
 
-- Names, addresses, email addresses, coordinates, reflection text, identifiers, and provider responses must be invented.
-- The data must not contain copied production content, real citizen reflections, real personal data, or precise location coordinates.
-- Document canary names and generated values here so reviewers can distinguish fixtures from real data.
-- Never add secrets or private keys to fixtures. Use empty or obviously invalid placeholder credentials.
+- `api-contract.json` freezes identifiers, canonical token encoding, independently recomputable token/payload HMAC vectors, error families, in-memory limits, and cleanup/migration invariants.
+- `region.json` freezes catalog projection, resolver/fallback, boundary, hole, antimeridian, and validation scenarios. Endpoint geometry outcomes are implemented by subtask 004-2.
+- `scrubbing.json` freezes normalization, PII canaries, false positives, placeholders, overlap order, limits, and fail-closed semantics. Name/address dictionaries are implemented in subtask 004-4 with checked-in provenance.
 
-This directory may contain public schemas and deterministic fake-provider fixtures. Individual-source data is never public feed content.
+Synthetic canaries include `Rowan Canary`, `atlas.canary@example.invalid`, `+44 020 7946 0958`, `fixture.example.invalid`, documentation-only IP `192.0.2.44`, and invented `123 Example Quay, Testville`. The HMAC secret is a fixed non-production fixture and `11111111-...` / `AAAAAAAA-...` UUIDs are deterministic vectors. The session token uses bytes `00..1f`; never use it outside tests. Coordinates in the endpoint fixture are examples, not real-user location data.
+
+Names, addresses, email addresses, coordinates, reflection text, identifiers, provider responses, and cryptographic test values must not be copied from production or real people. Never add runtime secrets, private keys, real citizen reflections, or precise user locations.

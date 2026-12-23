@@ -1,0 +1,16 @@
+street
+st
+road
+rd
+avenue
+ave
+lane
+ln
+drive
+dr
+court
+ct
+quay
+way
+place
+pl
