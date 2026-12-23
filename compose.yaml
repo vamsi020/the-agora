@@ -1,0 +1,118 @@
+name: agora
+
+services:
+  db:
+    image: docker.io/library/postgres@sha256:73e58c1416f6a41db12def341b6ae0b2da6f279e7a8474c866ea7f81c5634986
+    environment:
+      POSTGRES_DB: agora
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set for local or deployed startup}
+      AGORA_API_DB_PASSWORD: ${AGORA_API_DB_PASSWORD:?AGORA_API_DB_PASSWORD must be set}
+      AGORA_WORKER_DB_PASSWORD: ${AGORA_WORKER_DB_PASSWORD:?AGORA_WORKER_DB_PASSWORD must be set}
+    volumes:
+      - agora-db:/var/lib/postgresql/data
+      - ./docker/db/00-roles.sh:/docker-entrypoint-initdb.d/00-roles.sh:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - agora_backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agora"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: migrate
+    command: ["up"]
+    environment:
+      AGORA_MIGRATION_DB_DSN: ${AGORA_MIGRATION_DB_DSN:?AGORA_MIGRATION_DB_DSN must be set}
+    networks:
+      - agora_backend
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: api
+    environment:
+      AGORA_API_DB_DSN: ${AGORA_API_DB_DSN:?AGORA_API_DB_DSN must be set}
+      AGORA_HMAC_SECRET: ${AGORA_HMAC_SECRET:?AGORA_HMAC_SECRET must be set}
+      AGORA_PAYLOAD_HMAC_SECRET: ${AGORA_PAYLOAD_HMAC_SECRET:?AGORA_PAYLOAD_HMAC_SECRET must be set}
+      AGORA_TLS_CERT_FILE: ${AGORA_TLS_CERT_FILE:-/run/config/tls.crt}
+      AGORA_TLS_KEY_FILE: ${AGORA_TLS_KEY_FILE:-/run/config/tls.key}
+      AGORA_TLS_CA_FILE: ${AGORA_TLS_CA_FILE:-/run/config/dev-ca.crt}
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ${AGORA_TLS_CERT_FILE:-./dev-certs/localhost.crt}:${AGORA_TLS_CERT_FILE:-/run/config/tls.crt}:ro
+      - ${AGORA_TLS_KEY_FILE:-./dev-certs/localhost.key}:${AGORA_TLS_KEY_FILE:-/run/config/tls.key}:ro
+      - ${AGORA_TLS_CA_FILE:-./dev-certs/localhost.crt}:${AGORA_TLS_CA_FILE:-/run/config/dev-ca.crt}:ro
+    networks:
+      - agora_backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: worker
+    environment:
+      AGORA_WORKER_DB_DSN: ${AGORA_WORKER_DB_DSN:?AGORA_WORKER_DB_DSN must be set}
+      AGORA_AI_BASE_URL: ${AGORA_AI_BASE_URL:?AGORA_AI_BASE_URL must be set}
+      AGORA_AI_API_KEY: ${AGORA_AI_API_KEY:?AGORA_AI_API_KEY must be set}
+      AGORA_AI_MODEL: ${AGORA_AI_MODEL:?AGORA_AI_MODEL must be set}
+      AGORA_AI_CONTEXT_TOKENS: ${AGORA_AI_CONTEXT_TOKENS:-8000}
+      AGORA_AI_DAILY_INPUT_TOKEN_BUDGET: ${AGORA_AI_DAILY_INPUT_TOKEN_BUDGET:-100000}
+      AGORA_AI_DAILY_OUTPUT_TOKEN_BUDGET: ${AGORA_AI_DAILY_OUTPUT_TOKEN_BUDGET:-100000}
+    networks:
+      - agora_backend
+      - agora_egress
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "/healthcheck.sh"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+networks:
+  agora_backend:
+    internal: true
+  agora_egress:
+    internal: false
+
+volumes:
+  agora-db:
