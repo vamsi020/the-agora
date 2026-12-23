@@ -63,7 +63,9 @@ fi
 export AGORA_TLS_CERT_SOURCE="$tls_dir/localhost.crt"
 export AGORA_TLS_KEY_SOURCE="$tls_dir/localhost.key"
 export AGORA_TLS_CA_SOURCE="$tls_dir/localhost.crt"
-export AGORA_CONTRACT_BASE_URL="https://localhost:${AGORA_HTTPS_HOST_PORT}"
+# Compose publishes IPv4 loopback only. Force the same address family in the
+# client instead of depending on the runner's localhost IPv6 preference.
+export AGORA_CONTRACT_BASE_URL="https://127.0.0.1:${AGORA_HTTPS_HOST_PORT}"
 export AGORA_CONTRACT_CA_FILE="$tls_dir/localhost.crt"
 export AGORA_CONTRACT_ADMIN_DSN="postgres://postgres:${POSTGRES_PASSWORD}@127.0.0.1:${AGORA_POSTGRES_HOST_PORT}/agora?sslmode=disable"
 export AGORA_CONTRACT_RUN_LIMITS="${AGORA_CONTRACT_RUN_LIMITS:-0}"
