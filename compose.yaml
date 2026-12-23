@@ -14,7 +14,7 @@ services:
       - agora-db:/var/lib/postgresql/data
       - ./docker/db/00-roles.sh:/docker-entrypoint-initdb.d/00-roles.sh:ro
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${AGORA_POSTGRES_HOST_PORT:-5432}:5432"
     networks:
       - agora_backend
     healthcheck:
@@ -46,17 +46,16 @@ services:
       target: api
     environment:
       AGORA_API_DB_DSN: ${AGORA_API_DB_DSN:?AGORA_API_DB_DSN must be set}
-      AGORA_HMAC_SECRET: ${AGORA_HMAC_SECRET:?AGORA_HMAC_SECRET must be set}
       AGORA_PAYLOAD_HMAC_SECRET: ${AGORA_PAYLOAD_HMAC_SECRET:?AGORA_PAYLOAD_HMAC_SECRET must be set}
       AGORA_TLS_CERT_FILE: ${AGORA_TLS_CERT_FILE:-/run/config/tls.crt}
       AGORA_TLS_KEY_FILE: ${AGORA_TLS_KEY_FILE:-/run/config/tls.key}
       AGORA_TLS_CA_FILE: ${AGORA_TLS_CA_FILE:-/run/config/dev-ca.crt}
     ports:
-      - "127.0.0.1:8443:8443"
+      - "127.0.0.1:${AGORA_HTTPS_HOST_PORT:-8443}:8443"
     volumes:
-      - ${AGORA_TLS_CERT_FILE:-./dev-certs/localhost.crt}:${AGORA_TLS_CERT_FILE:-/run/config/tls.crt}:ro
-      - ${AGORA_TLS_KEY_FILE:-./dev-certs/localhost.key}:${AGORA_TLS_KEY_FILE:-/run/config/tls.key}:ro
-      - ${AGORA_TLS_CA_FILE:-./dev-certs/localhost.crt}:${AGORA_TLS_CA_FILE:-/run/config/dev-ca.crt}:ro
+      - ${AGORA_TLS_CERT_SOURCE:-./dev-certs/localhost.crt}:${AGORA_TLS_CERT_FILE:-/run/config/tls.crt}:ro
+      - ${AGORA_TLS_KEY_SOURCE:-./dev-certs/localhost.key}:${AGORA_TLS_KEY_FILE:-/run/config/tls.key}:ro
+      - ${AGORA_TLS_CA_SOURCE:-./dev-certs/localhost.crt}:${AGORA_TLS_CA_FILE:-/run/config/dev-ca.crt}:ro
     networks:
       - agora_backend
     depends_on:

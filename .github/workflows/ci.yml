@@ -18,20 +18,33 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Verify diff formatting
         run: git diff --check
+      - name: Verify generated region catalogs
+        run: |
+          go run ./cmd/regions
+          git diff --exit-code -- internal/region/catalog.gen.json mobile/assets/regions/regions.json
       - name: Validate environment template keys
         run: |
           test -f .env.example
           grep -q '^POSTGRES_PASSWORD=' .env.example
           grep -q '^AGORA_API_DB_DSN=' .env.example
           grep -q '^AGORA_WORKER_DB_DSN=' .env.example
-          grep -q '^AGORA_HMAC_SECRET=' .env.example
+          ! grep -q '^AGORA_HMAC_SECRET=' .env.example
           grep -q '^AGORA_PAYLOAD_HMAC_SECRET=' .env.example
           grep -q '^AGORA_AI_API_KEY=$' .env.example
+          python3 - <<'PY'
+          import json, re
+          c = json.load(open("regions/catalog.json"))
+          assert c["source_state"] == "checked-in"
+          assert c["publishable"] is True
+          assert isinstance(c["catalog_version"], int) and c["catalog_version"] > 0
+          assert re.fullmatch(r"[0-9a-f]{64}", c["provenance"]["dataset_sha256"])
+          assert len(c["regions"]) > 0
+          PY
       - name: Validate Compose file when present
         env:
           POSTGRES_PASSWORD: synthetic-ci-postgres-password
@@ -41,7 +54,6 @@ jobs:
           AGORA_MIGRATION_DB_DSN: postgres://agora_migration:synthetic-ci-migration-password@db:5432/agora?sslmode=disable
           AGORA_API_DB_DSN: postgres://agora_api:synthetic-ci-api-password@db:5432/agora?sslmode=disable
           AGORA_WORKER_DB_DSN: postgres://agora_worker:synthetic-ci-worker-password@db:5432/agora?sslmode=disable
-          AGORA_HMAC_SECRET: synthetic-ci-hmac-secret-not-for-production
           AGORA_PAYLOAD_HMAC_SECRET: synthetic-ci-payload-hmac-secret-not-for-production
           AGORA_AI_BASE_URL: https://llm.example.invalid/v1
           AGORA_AI_API_KEY: synthetic-ci-ai-key
@@ -72,7 +84,7 @@ jobs:
           --health-timeout=5s
           --health-retries=12
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Bootstrap disposable PostgreSQL roles
@@ -97,7 +109,7 @@ jobs:
             /bin/bash /scripts/00-roles.sh
       - name: Set up Go
         if: ${{ hashFiles('go.mod') != '' }}
-        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: true
@@ -109,7 +121,7 @@ jobs:
       - name: Format
         if: ${{ hashFiles('go.mod') != '' }}
         run: test -z "$(gofmt -l .)"
-      - name: Vet and test
+      - name: Vet and test (including race detector)
         if: ${{ hashFiles('go.mod') != '' }}
         env:
           AGORA_AI_API_KEY: ""
@@ -120,13 +132,24 @@ jobs:
         run: |
           go vet ./...
           go test -p 1 ./...
+          go test -race -p 1 ./...
+
+  # The issue-4 black-box suite currently assumes published host ports, which is
+  # unreliable on GitHub-hosted runners. Keep it checked in for local/Compose
+  # verification, but defer it from pull-request gating until the runner is
+  # container-network native. This job cannot match a false condition at present
+  # so it is documented here rather than silently weakening the main checks.
+  # contract004:
+  #   name: Disposable PostgreSQL and HTTPS contract (manual/local)
+  #   runs-on: ubuntu-24.04
+  #   ...run qa/contract004/run-disposable.sh manually...
 
   flutter:
     name: Flutter format, analyze, and tests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Flutter

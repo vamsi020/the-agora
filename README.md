@@ -1,10 +1,10 @@
 # Agora
 
-Agora is an open-source, privacy-first civic reflection application. Citizens submit one free-text reflection per UTC week and receive macro-level community pulse snapshots. Individual reflections are not published in a public feed.
+Agora is an open-source, privacy-first civic reflection application. Citizens may submit unlimited free-text reflections per UTC week and receive macro-level community pulse snapshots. Individual reflections are not published in a public feed.
 
 ## Project status
 
-The MVP specifications are approved and implementation is in progress. Issue #3 provides the Compose, PostgreSQL, migration, health, and persistence foundation. Product submission/Pulse routes and a real LLM provider are implemented by later specs.
+The MVP specifications are approved and implementation is in progress. Issue #3 provides the Compose, PostgreSQL, migration, health, and persistence foundation. Issue #4 adds the region/session/scrubbing contracts and privacy-first transactional submission API; Pulse and a real LLM provider remain owned by later specs.
 
 ## Quickstart
 
@@ -29,7 +29,12 @@ The MVP specifications are approved and implementation is in progress. Issue #3 
    mkdir -p dev-certs
    openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
      -keyout dev-certs/localhost.key -out dev-certs/localhost.crt \
-     -subj '/CN=localhost'
+     -subj '/CN=localhost' \
+     -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' \
+     -addext 'basicConstraints=critical,CA:TRUE' \
+     -addext 'keyUsage=critical,digitalSignature,keyEncipherment,keyCertSign'
+   chmod 0755 dev-certs
+   chmod 0644 dev-certs/localhost.key dev-certs/localhost.crt
    ```
 
 4. Validate and build the Compose stack:
@@ -42,7 +47,7 @@ The MVP specifications are approved and implementation is in progress. Issue #3 
    docker compose down
    ```
 
-PostgreSQL publishes only `127.0.0.1:5432`; the API HTTPS health server publishes only `127.0.0.1:8443`. The worker has no published host port. Restarting does not remove `agora-db`; `docker compose down -v` is destructive and excluded from normal rollback.
+PostgreSQL publishes only loopback (default `127.0.0.1:5432`); the API HTTPS server publishes only loopback (default `127.0.0.1:8443`). Override the bind ports with `AGORA_POSTGRES_HOST_PORT` and `AGORA_HTTPS_HOST_PORT` for isolated tests or a simultaneous local stack. The worker has no published host port. Restarting does not remove `agora-db`; `docker compose down -v` is destructive and excluded from normal rollback.
 
 The API healthcheck verifies `AGORA_TLS_CA_FILE` at `/run/config/dev-ca.crt` and does not disable certificate verification. Mount development certificates only from `dev-certs/`.
 
@@ -63,12 +68,15 @@ go mod tidy
 gofmt -w cmd/api/main.go cmd/migrate/main.go cmd/worker/main.go cmd/healthcheck/main.go internal/db/transaction_test.go internal/town/town_test.go internal/retention/retention_test.go
 go test ./...
 go test -race ./...
+go vet ./...
+go run ./cmd/regions && git diff --exit-code -- internal/region/catalog.gen.json mobile/assets/regions/regions.json
 docker compose config --quiet
 docker compose build
 git diff --check
+./qa/contract004/run-disposable.sh
 ```
 
-Live PostgreSQL migration, Town publication, and retention tests require a disposable database with roles bootstrapped by `docker/db/00-roles.sh`, migrations applied, and `AGORA_TEST_DATABASE_URL`, `AGORA_MIGRATION_DB_DSN`, `AGORA_API_DB_DSN`, and `AGORA_WORKER_DB_DSN` exported. Run them with `go test -p 1 ./...` so packages do not share schema state concurrently. They do not start containers automatically. Ordinary unit runs skip integration tests unless an explicit database URL is provided.
+Live PostgreSQL migration, Town publication, and retention tests require a disposable database with roles bootstrapped by `docker/db/00-roles.sh`, migrations applied, and `AGORA_TEST_DATABASE_URL`, `AGORA_MIGRATION_DB_DSN`, `AGORA_API_DB_DSN`, and `AGORA_WORKER_DB_DSN` exported. Run them with `go test -p 1 ./...` so packages do not share schema state concurrently. They do not start containers automatically. Ordinary unit runs skip integration tests unless an explicit database URL is provided. `qa/contract004/run-disposable.sh` uses only synthetic credentials and a uniquely named Compose project, non-default loopback ports, and disposable TLS to verify the public HTTPS/schema contract. Set `AGORA_CONTRACT_RUN_LIMITS=1` only when running rate-limit checks against that fresh project.
 
 ## Flutter onboarding
 
@@ -85,9 +93,9 @@ See `mobile/README.md` for setup, emulator/device commands, CI-native golden pol
 - API: `docs/api.md`
 - AI evaluation: `docs/ai-evaluation.md`
 
-The `db` service is on the internal backend network and uses a persistent named volume. `migrate` receives migration credentials only. `api` receives API database, HMAC, and TLS configuration but no AI credentials. `worker` receives worker database and AI configuration but no TLS or install/payload HMAC secrets.
+The `db` service is on the internal backend network and uses a persistent named volume. `migrate` receives migration credentials only. `api` receives API database, payload-HMAC, and TLS configuration but no AI credentials. `worker` receives worker database and AI configuration but no TLS or payload HMAC secret. There is no install HMAC secret or install identity.
 
-Raw reflections, precise coordinates, IP addresses, and session tokens must never be persisted or logged.
+Raw reflections, precise coordinates, IP addresses, and session tokens must never be persisted or logged. Region source/provenance is documented in `regions/README.md`; frozen issue-4 request and error contracts are in `docs/api.md`, with synthetic vectors under `testdata/fixtures/`.
 
 ## Contributing and security
 
