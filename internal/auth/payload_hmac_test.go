@@ -20,16 +20,16 @@ func TestPayloadHMACFixtureVectors(t *testing.T) {
 	}
 	var fixture struct {
 		Vectors []struct {
-			Name, Secret, ID, CanonicalID, Week, Region, Text, Preimage, Expected string
-			SecretUTF8                                                            string `json:"secret_utf8"`
-			SubmissionID                                                          string `json:"submission_id"`
-			CanonicalSubmissionID                                                 string `json:"canonical_submission_id"`
-			WeekStart                                                             string `json:"week_start"`
-			RegionCode                                                            string `json:"region_code"`
-			CatalogVersion                                                        int    `json:"catalog_version"`
-			NormalizedRawText                                                     string `json:"normalized_raw_text"`
-			PreimageUTF8                                                          string `json:"preimage_utf8"`
-			HMACSHA256Hex                                                         string `json:"hmac_sha256_hex"`
+			Name, ID, CanonicalID, Week, Region, Text, Preimage, Expected string
+			SecretUTF8Chunks                                              []string `json:"secret_utf8_chunks"`
+			SubmissionID                                                  string   `json:"submission_id"`
+			CanonicalSubmissionID                                         string   `json:"canonical_submission_id"`
+			WeekStart                                                     string   `json:"week_start"`
+			RegionCode                                                    string   `json:"region_code"`
+			CatalogVersion                                                int      `json:"catalog_version"`
+			NormalizedRawText                                             string   `json:"normalized_raw_text"`
+			PreimageUTF8                                                  string   `json:"preimage_utf8"`
+			HMACSHA256Hex                                                 string   `json:"hmac_sha256_hex"`
 		} `json:"payload_hmac_vectors"`
 	}
 	if err := json.Unmarshal(data, &fixture); err != nil {
@@ -45,7 +45,8 @@ func TestPayloadHMACFixtureVectors(t *testing.T) {
 		if err != nil || string(preimage) != vector.PreimageUTF8 {
 			t.Fatalf("%s preimage: %q %v", vector.SubmissionID, preimage, err)
 		}
-		got, err := PayloadHMAC([]byte(vector.SecretUTF8), payload)
+		secret := strings.Join(vector.SecretUTF8Chunks, "")
+		got, err := PayloadHMAC([]byte(secret), payload)
 		if err != nil {
 			t.Fatal(err)
 		}

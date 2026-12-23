@@ -29,7 +29,12 @@ The MVP specifications are approved and implementation is in progress. Issue #3 
    mkdir -p dev-certs
    openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
      -keyout dev-certs/localhost.key -out dev-certs/localhost.crt \
-     -subj '/CN=localhost'
+     -subj '/CN=localhost' \
+     -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' \
+     -addext 'basicConstraints=critical,CA:TRUE' \
+     -addext 'keyUsage=critical,digitalSignature,keyEncipherment,keyCertSign'
+   chmod 0755 dev-certs
+   chmod 0644 dev-certs/localhost.key dev-certs/localhost.crt
    ```
 
 4. Validate and build the Compose stack:

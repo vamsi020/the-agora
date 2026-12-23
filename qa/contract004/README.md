@@ -36,6 +36,8 @@ Required environment for external/manual execution:
 - `AGORA_CONTRACT_ADMIN_DSN=...` (required for schema checks; the runner supplies it)
 - `AGORA_CONTRACT_RUN_LIMITS=1` only against a fresh disposable stack because limits share the TCP peer bucket
 
+When `dev-certs/localhost.crt` and `.key` are absent, the runner requires `openssl` and generates a short-lived self-signed certificate in a single temporary scratch directory. It is marked `CA:TRUE`, has digital-signature, key-encipherment, and certificate-signing key usages, and contains `DNS:localhost` plus `IP:127.0.0.1` SANs. The scratch directory and files are readable by container UID 65532. Certificate files, request bodies, and captured logs are removed by the runner's guarded exit trap and are never added to the repository.
+
 The runner supplies `AGORA_POSTGRES_HOST_PORT=15432` and `AGORA_HTTPS_HOST_PORT=18443` by default so it can coexist with the normal local stack. It runs database schema/lifecycle assertions through the documented PostgreSQL contract and never imports application packages. With `AGORA_CONTRACT_RUN_LIMITS=1`, it restarts the API before each session/resolve/submission/receipt threshold so TCP-peer buckets are isolated. It also stops PostgreSQL to verify a safe 503, recovers the stack, measures synthetic catalog p95 latency, and scans captured API logs for canaries.
 
 ## Current activation state

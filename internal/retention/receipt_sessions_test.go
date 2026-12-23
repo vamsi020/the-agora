@@ -14,12 +14,7 @@ func TestPurgeExpiredSessionsBoundaryAndIdempotence(t *testing.T) {
 	apiDB := roleDB(t, "AGORA_API_DB_DSN")
 	ctx := context.Background()
 	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
-	prefix := []byte{0xA0, 0x04, 0x06}
-	hashes := make([][]byte, 3)
-	for i := range hashes {
-		hashes[i] = append(append([]byte(nil), prefix...), make([]byte, 29)...)
-		hashes[i][2] = byte(i + 1)
-	}
+	hashes := uniqueTokenHashes(t, 3)
 	cleanup := func() {
 		_, _ = database.Exec(`DELETE FROM self.sessions WHERE token_hash = ANY($1)`, hashes)
 	}
@@ -65,8 +60,8 @@ func TestReceiptLookupAndRetentionBoundary(t *testing.T) {
 	database := integrationDB(t)
 	workerDB := roleDB(t, "AGORA_WORKER_DB_DSN")
 	ctx := context.Background()
-	const retained = "00000000-0000-0000-0000-000000000029"
-	const expired = "00000000-0000-0000-0000-000000000030"
+	ids := uniqueUUIDs(t, 2)
+	retained, expired := ids[0], ids[1]
 	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
 	cleanup := func() { _, _ = database.Exec(`DELETE FROM self.submissions WHERE id IN ($1,$2)`, retained, expired) }
 	cleanup()

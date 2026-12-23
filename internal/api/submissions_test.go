@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"strings"
@@ -19,7 +20,14 @@ import (
 )
 
 const testSubmissionID = "11111111-1111-4111-8111-111111111111"
-const validToken = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+
+var validToken = func() string {
+	raw := make([]byte, 32)
+	for i := range raw {
+		raw[i] = byte(i)
+	}
+	return base64.RawURLEncoding.EncodeToString(raw)
+}()
 
 var submissionSecret = []byte("0123456789abcdef0123456789abcdef")
 

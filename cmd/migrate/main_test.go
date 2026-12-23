@@ -1,7 +1,9 @@
 package main
 
 import (
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -255,11 +257,20 @@ func TestLiveUnlimitedSubmissionsDownPreservesAnonymousSessions(t *testing.T) {
 	migrationDB := roleDB(t, "AGORA_MIGRATION_DB_DSN")
 	ensureUnlimitedMigration(t, migrationDB)
 
-	const tokenHex = "630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd"
+	rawToken := make([]byte, 32)
+	if _, err := rand.Read(rawToken); err != nil {
+		t.Fatalf("generate anonymous session identity: %v", err)
+	}
+	tokenHex := hex.EncodeToString(rawToken)
 	if _, err := database.Exec(`INSERT INTO self.sessions(token_hash, created_at, expires_at)
 		VALUES (decode($1, 'hex'), now(), now() + interval '15 minutes')`, tokenHex); err != nil {
 		t.Fatalf("insert anonymous session: %v", err)
 	}
+	t.Cleanup(func() {
+		if _, err := database.Exec(`DELETE FROM self.sessions WHERE token_hash = decode($1, 'hex')`, tokenHex); err != nil {
+			t.Errorf("delete anonymous session fixture: %v", err)
+		}
+	})
 
 	down, err := migrationfiles.Read("000002_unlimited_submissions.down.sql")
 	if err != nil {

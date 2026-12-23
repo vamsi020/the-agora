@@ -1,0 +1,9 @@
+# Synthetic cryptographic test vectors from commit 0527aefe; current sources
+# split or construct these values at runtime. Keep exact fingerprints only so
+# the repository's full-history scan remains clean without broad allowlisting.
+0527aefe94a739a4dc498c52f31e1750dfe8dd08:cmd/migrate/main_test.go:generic-api-key:258
+0527aefe94a739a4dc498c52f31e1750dfe8dd08:internal/api/submissions_test.go:generic-api-key:22
+0527aefe94a739a4dc498c52f31e1750dfe8dd08:testdata/fixtures/api-contract.json:generic-api-key:8
+0527aefe94a739a4dc498c52f31e1750dfe8dd08:testdata/fixtures/api-contract.json:generic-api-key:9
+0527aefe94a739a4dc498c52f31e1750dfe8dd08:testdata/fixtures/api-contract.json:generic-api-key:14
+0527aefe94a739a4dc498c52f31e1750dfe8dd08:testdata/fixtures/api-contract.json:generic-api-key:25

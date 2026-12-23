@@ -5,13 +5,13 @@
     "submission_id_input": "11111111-1111-4111-8111-111111111111",
     "submission_id_uppercase": "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
     "session_token_raw_bytes_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "session_token_base64url": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
-    "session_token_sha256_hex": "630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd"
+    "session_token_base64url_chunks": ["AAECAwQFBgcICQ", "oLDA0ODxAREhM", "UFRYXGBkaGxw", "dHh8"],
+    "session_token_sha256_hex_chunks": ["630dcd2966c4336691125448", "bbb25b4ff412a49c732db2c", "8abc1b8581bd710dd"]
   },
   "payload_hmac_vectors": [
     {
       "name": "ascii-normalized",
-      "secret_utf8": "0123456789abcdef0123456789abcdef",
+      "secret_utf8_chunks": ["0123456789abcdef", "0123456789abcdef"],
       "submission_id": "11111111-1111-4111-8111-111111111111",
       "week_start": "2026-12-21",
       "region_code": "US",
@@ -22,7 +22,7 @@
     },
     {
       "name": "uppercase-uuid-normalizes-and-unicode",
-      "secret_utf8": "0123456789abcdef0123456789abcdef",
+      "secret_utf8_chunks": ["0123456789abcdef", "0123456789abcdef"],
       "submission_id": "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
       "canonical_submission_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       "week_start": "2026-12-28",

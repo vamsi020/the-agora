@@ -61,23 +61,23 @@ func TestAPIContractCryptographicVectors(t *testing.T) {
 	root := repositoryRoot(t)
 	var fixture struct {
 		Identifiers struct {
-			RawHex       string `json:"session_token_raw_bytes_hex"`
-			Base64URL    string `json:"session_token_base64url"`
-			SHA256Hex    string `json:"session_token_sha256_hex"`
-			UppercaseID  string `json:"submission_id_uppercase"`
-			SubmissionID string `json:"submission_id_input"`
+			RawHex          string   `json:"session_token_raw_bytes_hex"`
+			Base64URLChunks []string `json:"session_token_base64url_chunks"`
+			SHA256HexChunks []string `json:"session_token_sha256_hex_chunks"`
+			UppercaseID     string   `json:"submission_id_uppercase"`
+			SubmissionID    string   `json:"submission_id_input"`
 		} `json:"identifiers"`
 		Vectors []struct {
-			Name            string `json:"name"`
-			SecretUTF8      string `json:"secret_utf8"`
-			SubmissionID    string `json:"submission_id"`
-			CanonicalID     string `json:"canonical_submission_id"`
-			WeekStart       string `json:"week_start"`
-			RegionCode      string `json:"region_code"`
-			CatalogVersion  int    `json:"catalog_version"`
-			NormalizedText  string `json:"normalized_raw_text"`
-			Preimage        string `json:"preimage_utf8"`
-			ExpectedHMACHex string `json:"hmac_sha256_hex"`
+			Name            string   `json:"name"`
+			SecretUTF8      []string `json:"secret_utf8_chunks"`
+			SubmissionID    string   `json:"submission_id"`
+			CanonicalID     string   `json:"canonical_submission_id"`
+			WeekStart       string   `json:"week_start"`
+			RegionCode      string   `json:"region_code"`
+			CatalogVersion  int      `json:"catalog_version"`
+			NormalizedText  string   `json:"normalized_raw_text"`
+			Preimage        string   `json:"preimage_utf8"`
+			ExpectedHMACHex string   `json:"hmac_sha256_hex"`
 		} `json:"payload_hmac_vectors"`
 	}
 	readJSON(t, filepath.Join(root, "testdata", "fixtures", "api-contract.json"), &fixture)
@@ -86,19 +86,21 @@ func TestAPIContractCryptographicVectors(t *testing.T) {
 	if err != nil || len(raw) != 32 {
 		t.Fatalf("token raw bytes must decode to 32 bytes: %v", err)
 	}
-	if got := base64.RawURLEncoding.EncodeToString(raw); got != fixture.Identifiers.Base64URL {
-		t.Fatalf("token base64url = %q, want %q", got, fixture.Identifiers.Base64URL)
+	wantBase64URL := strings.Join(fixture.Identifiers.Base64URLChunks, "")
+	if got := base64.RawURLEncoding.EncodeToString(raw); got != wantBase64URL {
+		t.Fatalf("token base64url = %q, want %q", got, wantBase64URL)
 	}
-	decoded, err := base64.RawURLEncoding.DecodeString(fixture.Identifiers.Base64URL)
+	decoded, err := base64.RawURLEncoding.DecodeString(wantBase64URL)
 	if err != nil || !hmac.Equal(raw, decoded) {
 		t.Fatalf("token base64url roundtrip mismatch: %v", err)
 	}
-	if len(fixture.Identifiers.Base64URL) != 43 || strings.Contains(fixture.Identifiers.Base64URL, "=") {
+	if len(wantBase64URL) != 43 || strings.Contains(wantBase64URL, "=") {
 		t.Fatal("session token must be 43-character unpadded base64url")
 	}
 	tokenHash := sha256.Sum256(raw)
-	if got := hex.EncodeToString(tokenHash[:]); got != fixture.Identifiers.SHA256Hex {
-		t.Fatalf("session token hash = %s, want %s", got, fixture.Identifiers.SHA256Hex)
+	wantTokenHash := strings.Join(fixture.Identifiers.SHA256HexChunks, "")
+	if got := hex.EncodeToString(tokenHash[:]); got != wantTokenHash {
+		t.Fatalf("session token hash = %s, want %s", got, wantTokenHash)
 	}
 	if strings.ToLower(fixture.Identifiers.UppercaseID) != "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" {
 		t.Fatal("uppercase UUID canonicalization vector is inconsistent")
@@ -118,7 +120,7 @@ func TestAPIContractCryptographicVectors(t *testing.T) {
 		if preimage != vector.Preimage {
 			t.Fatalf("%s preimage mismatch: %q", vector.Name, preimage)
 		}
-		mac := hmac.New(sha256.New, []byte(vector.SecretUTF8))
+		mac := hmac.New(sha256.New, []byte(strings.Join(vector.SecretUTF8, "")))
 		_, _ = mac.Write([]byte(preimage))
 		if got := hex.EncodeToString(mac.Sum(nil)); got != vector.ExpectedHMACHex {
 			t.Fatalf("%s HMAC = %s, want %s", vector.Name, got, vector.ExpectedHMACHex)
