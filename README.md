@@ -68,7 +68,7 @@ docker compose build
 git diff --check
 ```
 
-Live PostgreSQL transaction, Town publication, and retention tests require `AGORA_TEST_DATABASE_URL`. They do not start containers automatically. Ordinary unit runs skip these integration tests unless an explicit database URL is provided.
+Live PostgreSQL migration, Town publication, and retention tests require a disposable database with roles bootstrapped by `docker/db/00-roles.sh`, migrations applied, and `AGORA_TEST_DATABASE_URL`, `AGORA_MIGRATION_DB_DSN`, `AGORA_API_DB_DSN`, and `AGORA_WORKER_DB_DSN` exported. Run them with `go test -p 1 ./...` so packages do not share schema state concurrently. They do not start containers automatically. Ordinary unit runs skip integration tests unless an explicit database URL is provided.
 
 ## Architecture and privacy
 

@@ -1,5 +1,3 @@
-BEGIN;
-
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE USAGE ON SCHEMA public FROM PUBLIC;
 
@@ -61,19 +59,19 @@ CREATE INDEX IF NOT EXISTS weekly_rate_limits_created_at_idx ON self.weekly_rate
 
 CREATE TABLE IF NOT EXISTS self.aggregation_runs (
     id uuid PRIMARY KEY,
-    region_code char(2),
-    week_start date,
-    state text,
-    input_count integer,
-    output_theme_count integer,
-    safe_error_code text,
-    started_at timestamptz,
-    finished_at timestamptz,
-    CONSTRAINT aggregation_runs_region_upper CHECK (region_code IS NULL OR region_code ~ '^[A-Z]{2}$'),
-    CONSTRAINT aggregation_runs_week_monday CHECK (week_start IS NULL OR EXTRACT(ISODOW FROM week_start) = 1),
-    CONSTRAINT aggregation_runs_state CHECK (state IS NULL OR state IN ('running', 'succeeded', 'failed')),
-    CONSTRAINT aggregation_runs_input_count CHECK (input_count IS NULL OR input_count >= 0),
-    CONSTRAINT aggregation_runs_output_theme_count CHECK (output_theme_count IS NULL OR output_theme_count >= 0),
+    region_code char(2) NOT NULL,
+    week_start date NOT NULL,
+    state text NOT NULL,
+    input_count integer NOT NULL DEFAULT 0,
+    output_theme_count integer NOT NULL DEFAULT 0,
+    safe_error_code text NULL,
+    started_at timestamptz NOT NULL DEFAULT now(),
+    finished_at timestamptz NULL,
+    CONSTRAINT aggregation_runs_region_upper CHECK (region_code ~ '^[A-Z]{2}$'),
+    CONSTRAINT aggregation_runs_week_monday CHECK (EXTRACT(ISODOW FROM week_start) = 1),
+    CONSTRAINT aggregation_runs_state CHECK (state IN ('running', 'succeeded', 'failed')),
+    CONSTRAINT aggregation_runs_input_count CHECK (input_count >= 0),
+    CONSTRAINT aggregation_runs_output_theme_count CHECK (output_theme_count >= 0),
     CONSTRAINT aggregation_runs_safe_error_code_length CHECK (safe_error_code IS NULL OR char_length(safe_error_code) <= 64)
 );
 CREATE INDEX IF NOT EXISTS aggregation_runs_region_week_started_idx ON self.aggregation_runs (region_code, week_start, started_at DESC);
@@ -83,11 +81,11 @@ CREATE TABLE IF NOT EXISTS town.weekly_snapshots (
     week_start date NOT NULL,
     state text NOT NULL,
     total_submissions integer NOT NULL,
-    region_sentiment_label text,
-    region_sentiment_score numeric,
-    generated_at timestamptz,
-    input_through timestamptz,
-    schema_version integer,
+    region_sentiment_label text NULL,
+    region_sentiment_score numeric NULL,
+    generated_at timestamptz NULL,
+    input_through timestamptz NULL,
+    schema_version integer NULL,
     PRIMARY KEY (region_code, week_start),
     CONSTRAINT snapshots_region_upper CHECK (region_code ~ '^[A-Z]{2}$'),
     CONSTRAINT snapshots_week_monday CHECK (EXTRACT(ISODOW FROM week_start) = 1),
@@ -122,24 +120,13 @@ CREATE TABLE IF NOT EXISTS town.weekly_themes (
     CONSTRAINT themes_snapshot_fk FOREIGN KEY (region_code, week_start) REFERENCES town.weekly_snapshots(region_code, week_start)
 );
 
-DO $migration$
-DECLARE
-    api_password text := NULLIF(current_setting('agora.api_password', true), '');
-    worker_password text := NULLIF(current_setting('agora.worker_password', true), '');
-BEGIN
-    IF api_password IS NOT NULL THEN
-        EXECUTE format('ALTER ROLE agora_api WITH LOGIN PASSWORD %L', api_password);
-    END IF;
-    IF worker_password IS NOT NULL THEN
-        EXECUTE format('ALTER ROLE agora_worker WITH LOGIN PASSWORD %L', worker_password);
-    END IF;
-END
-$migration$;
-
 REVOKE ALL ON SCHEMA self FROM PUBLIC;
 REVOKE ALL ON SCHEMA town FROM PUBLIC;
+REVOKE ALL ON SCHEMA agora_migration FROM PUBLIC, agora_api, agora_worker;
 REVOKE ALL ON ALL TABLES IN SCHEMA self FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA town FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA agora_migration FROM PUBLIC, agora_api, agora_worker;
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA agora_migration FROM PUBLIC, agora_api, agora_worker;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA self FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA town FROM PUBLIC;
 
@@ -161,5 +148,3 @@ GRANT DELETE ON self.submissions TO agora_worker;
 GRANT SELECT, INSERT, UPDATE ON self.aggregation_runs TO agora_worker;
 GRANT SELECT, INSERT, UPDATE, DELETE ON town.weekly_snapshots TO agora_worker;
 GRANT SELECT, INSERT, UPDATE, DELETE ON town.weekly_themes TO agora_worker;
-
-COMMIT;

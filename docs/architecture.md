@@ -1,6 +1,6 @@
 # Architecture foundation
 
-## Current 003-a/003-c scope
+## Current implementation scope
 
 The repository establishes the Go module and container entry-point/build contracts for:
 
@@ -27,4 +27,4 @@ Compose passes only named environment variables to each service. It does not pas
 
 ## Privacy boundary
 
-Raw reflection text, precise coordinates, IP addresses, and session tokens must remain out of persistence and logs. Later implementation will use separate `self` and `town` schemas, but no schema or role exists in 003-a yet.
+Raw reflection text, precise coordinates, IP addresses, and session tokens must remain out of persistence and logs. PostgreSQL enforces separate `self` and `town` schemas: API credentials cannot write Town or read aggregation runs, and worker credentials cannot access sessions, weekly allowances, TLS keys, or install/payload HMAC secrets. Town aggregates contain no source UUID or cross-schema reference.

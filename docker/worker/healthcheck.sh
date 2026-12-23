@@ -1,4 +1,8 @@
 #!/bin/sh
 set -eu
-# A marker file is written by the worker once its scheduler has initialized.
-test -f /tmp/agora-worker-live
+# The marker is refreshed hourly; stale means the scheduler is no longer advancing.
+marker=/tmp/agora-worker-live
+test -f "$marker"
+now=$(date -u +%s)
+modified=$(stat -c %Y "$marker")
+[ $((now - modified)) -le 3700 ]

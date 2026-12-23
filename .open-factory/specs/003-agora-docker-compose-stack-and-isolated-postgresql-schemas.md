@@ -1,10 +1,10 @@
 ---
 id: 003-agora-docker-compose-stack-and-isolated-postgresql-schemas
 title: Agora Docker Compose stack and isolated PostgreSQL schemas
-status: in_progress
+status: done
 issue: 3
 created: 2026-12-22T23:48:58.803Z
-updated: 2026-12-23T02:01:09.818Z
+updated: 2026-12-23T09:04:09.080Z
 ---
 
 # Agora Docker Compose stack and isolated PostgreSQL schemas
@@ -103,14 +103,14 @@ Use one Compose topology, embedded Go migrations, separate runtime roles, and an
 
 ## Acceptance scenarios
 
-- [ ] **Happy path:** given a clean checkout and synthetic local environment, when docker compose up --build --detach --wait runs, then db/migrate/api/worker reach their expected states, only documented loopback ports are published, and schema/version checks succeed.
-- [ ] **Edge / persistence case:** given accepted synthetic data, when containers restart or docker compose down (without -v) and up runs, then the volume and schema data remain and migrations do not duplicate rows.
-- [ ] **Failure / migration path:** given an intentionally invalid migration in a disposable test, when startup runs, then migrate exits nonzero, api/worker do not start, the error contains no credentials, and the volume remains available for recovery.
-- [ ] **Security / API boundary:** given only agora_api credentials and network, when tests attempt Town INSERT, submission DELETE, aggregation-run access, role escalation, or provider egress, then every operation is denied.
-- [ ] **Security / worker boundary:** given only agora_worker credentials/configuration, when tests attempt session/rate-limit access, submission INSERT, TLS/HMAC secret reads, or role escalation, then every operation is denied.
-- [ ] **Edge / schema isolation:** given information_schema and pg_constraint inspection, when validation runs, then no Town→Self foreign key, source UUID/alias/coordinate/identity column, or PUBLIC write privilege exists.
-- [ ] **Failure / atomic publication:** given a transaction that inserts a valid snapshot and invalid theme, when commit is attempted, then neither row persists and the prior snapshot remains unchanged.
-- [ ] **Edge / retention boundary:** given synthetic rows at 29 and 30 days plus Town aggregates, when retention runs twice, then only eligible Self rows are deleted once and Town remains unchanged.
+- [x] **Happy path:** given a clean checkout and synthetic local environment, when docker compose up --build --detach --wait runs, then db/migrate/api/worker reach their expected states, only documented loopback ports are published, and schema/version checks succeed.
+- [x] **Edge / persistence case:** given accepted synthetic data, when containers restart or docker compose down (without -v) and up runs, then the volume and schema data remain and migrations do not duplicate rows.
+- [x] **Failure / migration path:** given an intentionally invalid migration in a disposable test, when startup runs, then migrate exits nonzero, api/worker do not start, the error contains no credentials, and the volume remains available for recovery.
+- [x] **Security / API boundary:** given only agora_api credentials and network, when tests attempt Town INSERT, submission DELETE, aggregation-run access, role escalation, or provider egress, then every operation is denied.
+- [x] **Security / worker boundary:** given only agora_worker credentials/configuration, when tests attempt session/rate-limit access, submission INSERT, TLS/HMAC secret reads, or role escalation, then every operation is denied.
+- [x] **Edge / schema isolation:** given information_schema and pg_constraint inspection, when validation runs, then no Town→Self foreign key, source UUID/alias/coordinate/identity column, or PUBLIC write privilege exists.
+- [x] **Failure / atomic publication:** given a transaction that inserts a valid snapshot and invalid theme, when commit is attempted, then neither row persists and the prior snapshot remains unchanged.
+- [x] **Edge / retention boundary:** given synthetic rows at 29 and 30 days plus Town aggregates, when retention runs twice, then only eligible Self rows are deleted once and Town remains unchanged.
 
 ## Open questions and decisions log
 
@@ -126,33 +126,40 @@ No blocking questions remain.
 
 ## Subtasks
 
-1. **[ ] 003-a — Freeze Go module, configuration, and container contracts**
-   - **Scope:** Add the Go module entry points/build targets, embedded migration foundation, environment validation contract, pinned PostgreSQL/Docker dependencies, Compose service shape, and loopback-only ports. Freeze shared DSN and secret names used by later API/worker specs.
-   - **Touchpoints:** go.mod/go.sum, cmd/migrate/main.go, cmd/api/main.go, cmd/worker/main.go, docker/Dockerfile, compose.yaml, .env.example, docs/architecture.md.
-   - **Depends on:** 002 foundation.
-   - **Review checkpoint:** `yes (freezes shared configuration and container contracts)`
-   - **Done check:** go mod tidy; go test ./...; docker compose config --quiet; actionlint; images build and expose only defined loopback ports.
+1. **[ ] 003-f1 — Freeze migration/bootstrap credential and ledger contracts**
+   - **Scope:** Align the dedicated `agora_migration` role, password, DSN, bootstrap grants, private ledger schema, atomic migration/ledger transaction, and PostgreSQL 16 digest provenance. Reconcile all role and DSN names before further schema work.
+   - **Touchpoints:** compose.yaml, .env.example, docker/db/00-roles.sh, migrations/000001_initial_schema.up.sql, migrations/000001_initial_schema.down.sql, cmd/migrate/main.go, cmd/migrate/main_test.go, migrations/README.md.
+   - **Depends on:** Completed 003-a/003-b/003-c baseline.
+   - **Review checkpoint:** `yes (contract/schema freeze, migration credentials, ledger atomicity, and permissions)`
+   - **Done check:** Unit: `gofmt -w ... && go test ./... && go test -race ./...`. Black-box: disposable PostgreSQL clean volume proves migration/API/worker connectivity, rerun idempotence, private ledger, and migration-ledger rollback. Browser/UI: N/A—no UI.
 
-2. **[ ] 003-b — Implement isolated schemas, roles, and initial migration**
-   - **Scope:** Add embedded versioned up/down SQL with self/town tables, constraints, indexes, role bootstrap, explicit grants, PUBLIC revocation, and no cross-schema foreign keys.
-   - **Touchpoints:** migrations/000001_initial_schema.up.sql/down.sql, docker/db/00-roles.sh, cmd/migrate.
-   - **Depends on:** 003-a.
-   - **Review checkpoint:** `yes (schema, privilege, and cross-boundary freeze)`
-   - **Done check:** disposable PostgreSQL migration up/version/down review tests pass; privilege matrix and cross-schema/no-sensitive-column SQL assertions pass; migration rerun is repeatable.
+2. **[ ] 003-f2 — Tighten schema, Town replacement, and worker/retention state**
+   - **Scope:** Tighten exact NOT NULL/enum/nullability constraints from the spec; make Town replacement delete stale themes and snapshot/themes commit atomically; improve worker liveness age/refresh behavior; replace retention boundary tests with fixed timestamps and verify Town/unrelated Self rows remain.
+   - **Touchpoints:** migrations/000001_initial_schema.up.sql, internal/town/town.go, internal/town/town_test.go, cmd/worker/main.go, cmd/worker/main_test.go, docker/worker/healthcheck.sh, internal/retention/retention.go, internal/retention/retention_test.go.
+   - **Depends on:** 003-f1 approval.
+   - **Review checkpoint:** `yes (stateful workflow, atomic publication, retention, and worker scheduler lifecycle)`
+   - **Done check:** Unit/race plus live opt-in PostgreSQL tests prove stale-theme deletion, invalid-theme rollback, 29/30-day fixed retention boundaries, idempotence, and Town preservation. Black-box: PostgreSQL catalog/constraint assertions and external role probes. Browser/UI: N/A.
 
-3. **[ ] 003-c — Add health, startup, persistence, and atomic publication primitives**
-   - **Scope:** Add db/API/worker health behavior, migration dependency ordering, safe startup validation, read-only containers, worker-only egress, and transaction/retention integration boundaries needed by later specs.
-   - **Touchpoints:** compose.yaml, docker healthcheck scripts, Dockerfile runtime targets, internal packages for DB/transaction helpers.
-   - **Depends on:** 003-b.
-   - **Review checkpoint:** `yes (lifecycle, network, atomic persistence, and retention boundaries)`
-   - **Done check:** clean-start, restart, failed-migration, role-denial, atomic rollback, and retention integration scenarios pass using disposable volumes; docker compose down (without -v) preserves data.
+3. **[ ] 003-f3 — Prove startup, network, rollback, and role boundaries**
+   - **Scope:** Verify clean/restart/failed-migration startup and migration-failure dependency halt; verify API/worker role denials, egress limitations, loopback ports, role escalation denial, PostgreSQL 16 digest provenance, API HTTP timeouts, and bootstrap/role-change behavior.
+   - **Touchpoints:** compose.yaml, docker/Dockerfile, docker/db/00-roles.sh, cmd/api/main.go, cmd/worker/main.go, docs, README, migrations tests.
+   - **Depends on:** 003-f2 approval.
+   - **Review checkpoint:** `yes (network, permission, destructive lifecycle, and startup/rollback boundary)`
+   - **Done check:** Unit/race: `go test -race ./...`. Black-box: disposable database/Compose startup, restart, failed-migration, role matrix, public ACL/schema isolation, port/network, and safe-log checks. No `down -v` except explicitly disposable test setup. Browser/UI: N/A.
 
-4. **[ ] 003-d — Document and verify operational boundaries**
-   - **Scope:** Update README quickstart, architecture/privacy docs, emulator networking, destructive/non-destructive reset guidance, migration documentation, and repository settings deployment secrets.
-   - **Touchpoints:** README.md, docs/architecture.md, docs/privacy.md, docs/repository-settings.md, migrations/README.md.
-   - **Depends on:** 003-c.
+4. **[ ] 003-d — Correct operational docs and close P2/P3 drift**
+   - **Scope:** Update README, architecture/privacy docs, emulator networking, reset/rollback guidance, migration documentation, repository settings secrets, and stale architecture text. Keep docs aligned with implemented—not planned—behavior.
+   - **Touchpoints:** README.md, docs/architecture.md, docs/privacy.md, docs/repository-settings.md, migrations/README.md, .env.example.
+   - **Depends on:** 003-f3 approval.
    - **Review checkpoint:** `batch-to-final`
-   - **Done check:** documented clean checkout, start, restart, reset, rollback, and failure commands execute; no secrets/reflections/coordinates appear in logs; full QA and reviewer pass.
+   - **Done check:** Documentation links/commands validate; README and architecture/privacy docs match Compose/schema/role behavior; no stale “003-b not implemented” or false auto-container claim. Unit/black-box/browser/UI: N/A beyond final integrated verification.
+
+5. **[ ] 003-pr — Integrated QA and mandatory full branch convergence**
+   - **Scope:** Run integrated unit/race, synthetic PostgreSQL/QA black-box, Compose/build/config, secret/format checks, and mandatory Tier 2 full reviewer across origin/main...HEAD. Resolve remaining P0/P1 via Prior Blockers Verification, then mark spec done and prepare PR delivery.
+   - **Touchpoints:** full diff, GitHub Actions, issue #3, README/docs/spec status.
+   - **Depends on:** 003-d.
+   - **Review checkpoint:** `yes (mandatory full pre-PR branch convergence)`
+   - **Done check:** `git diff --check`; `go test ./...`; `go test -race ./...`; `docker compose config --quiet`; `docker compose build`; actionlint; black-box role/migration/retention/publication checks; reviewer full approve; then push and `gh pr create` with `Closes #3`. Browser/UI: N/A.
 
 ## Test plan
 

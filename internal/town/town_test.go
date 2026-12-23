@@ -2,7 +2,9 @@ package town
 
 import (
 	"database/sql"
+	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	_ "github.com/lib/pq"
@@ -28,49 +30,79 @@ func integrationDB(t *testing.T) *sql.DB {
 
 func TestReplaceSnapshotAndThemesRollbackAndPreservation(t *testing.T) {
 	database := integrationDB(t)
-	if _, err := database.Exec(`CREATE SCHEMA IF NOT EXISTS town`); err != nil {
-		t.Fatal(err)
+	for _, relation := range []string{"town.weekly_snapshots", "town.weekly_themes"} {
+		var exists bool
+		if err := database.QueryRow(`SELECT to_regclass($1) IS NOT NULL`, relation).Scan(&exists); err != nil {
+			t.Fatal(err)
+		}
+		if !exists {
+			t.Fatalf("migrated relation missing: %s (run migrate up before live Town tests)", relation)
+		}
 	}
-	if _, err := database.Exec(`
-		CREATE TABLE town.weekly_snapshots (
-			region_code char(2) NOT NULL, week_start date NOT NULL, state text NOT NULL,
-			 total_submissions integer NOT NULL, PRIMARY KEY(region_code, week_start));
-		CREATE TABLE town.weekly_themes (
-			region_code char(2) NOT NULL, week_start date NOT NULL, theme_key text NOT NULL,
-			label text NOT NULL, PRIMARY KEY(region_code, week_start, theme_key),
-			FOREIGN KEY(region_code, week_start) REFERENCES town.weekly_snapshots(region_code, week_start));`); err != nil {
-		t.Fatal(err)
+
+	cleanup := func() {
+		_, _ = database.Exec(`DELETE FROM town.weekly_themes WHERE region_code = 'US' AND week_start = '2026-12-21'`)
+		_, _ = database.Exec(`DELETE FROM town.weekly_snapshots WHERE region_code = 'US' AND week_start = '2026-12-21'`)
 	}
-	t.Cleanup(func() {
-		_, _ = database.Exec(`DROP TABLE IF EXISTS town.weekly_themes CASCADE; DROP TABLE IF EXISTS town.weekly_snapshots CASCADE`)
-	})
+	cleanup()
+	t.Cleanup(cleanup)
 
 	validSnapshot := `INSERT INTO town.weekly_snapshots(region_code, week_start, state, total_submissions)
 		VALUES($1,$2,$3,$4)
 		ON CONFLICT(region_code, week_start) DO UPDATE SET state=EXCLUDED.state,total_submissions=EXCLUDED.total_submissions`
-	validTheme := `INSERT INTO town.weekly_themes(region_code, week_start, theme_key, label) VALUES($1,$2,$3,$4)`
+	validTheme := `INSERT INTO town.weekly_themes(
+		region_code, week_start, theme_key, label, summary, submission_count, sentiment_label, sentiment_score
+	) VALUES($1,$2,$3,$4,'Synthetic theme',3,'neutral',0)`
 	if err := ReplaceSnapshotAndThemes(database, "US", "2026-12-21", validSnapshot,
 		[]any{"US", "2026-12-21", "partial", 10}, []string{validTheme}, [][]any{{"US", "2026-12-21", "jobs", "Jobs"}}); err != nil {
 		t.Fatal(err)
 	}
 
-	priorState := "partial"
-	priorCount := 10
+	assertPriorState := func(t *testing.T) {
+		t.Helper()
+		var state string
+		var count, themeCount int
+		if err := database.QueryRow(`SELECT state,total_submissions FROM town.weekly_snapshots WHERE region_code='US' AND week_start='2026-12-21'`).Scan(&state, &count); err != nil {
+			t.Fatal(err)
+		}
+		if state != "partial" || count != 10 {
+			t.Fatalf("prior snapshot changed: state=%s count=%d", state, count)
+		}
+		if err := database.QueryRow(`SELECT count(*) FROM town.weekly_themes WHERE region_code='US' AND week_start='2026-12-21'`).Scan(&themeCount); err != nil {
+			t.Fatal(err)
+		}
+		if themeCount != 1 {
+			t.Fatalf("prior theme count = %d, want 1", themeCount)
+		}
+	}
+
 	if err := ReplaceSnapshotAndThemes(database, "US", "2026-12-21", validSnapshot,
-		[]any{"US", "2026-12-21", "final", 99}, []string{validTheme}, [][]any{{}}); err != ErrInvalidTheme {
-		t.Fatalf("invalid theme: got %v, want ErrInvalidTheme", err)
+		[]any{"US", "2026-12-21", "final", 99}, []string{validTheme}, nil); !errors.Is(err, ErrInvalidTheme) {
+		t.Fatalf("mismatched theme slices: got %v, want ErrInvalidTheme", err)
 	}
-	if err := database.QueryRow(`SELECT state,total_submissions FROM town.weekly_snapshots WHERE region_code='US' AND week_start='2026-12-21'`).Scan(&priorState, &priorCount); err != nil {
+	assertPriorState(t)
+
+	if err := ReplaceSnapshotAndThemes(database, "US", "2026-12-21", validSnapshot,
+		[]any{"US", "2026-12-21", "final", 99}, []string{validTheme}, [][]any{{}}); !errors.Is(err, ErrInvalidTheme) {
+		t.Fatalf("empty theme args: got %v, want ErrInvalidTheme", err)
+	}
+	assertPriorState(t)
+
+	if err := ReplaceSnapshotAndThemes(database, "US", "2026-12-21", validSnapshot,
+		[]any{"US", "2026-12-21", "final", 99}, []string{validTheme}, [][]any{{"US", "2026-12-21", "jobs", strings.Repeat("x", 61)}}); err == nil {
+		t.Fatal("database-invalid theme unexpectedly succeeded")
+	}
+	assertPriorState(t)
+
+	if err := ReplaceSnapshotAndThemes(database, "US", "2026-12-21", validSnapshot,
+		[]any{"US", "2026-12-21", "final", 12}, nil, nil); err != nil {
 		t.Fatal(err)
-	}
-	if priorState != "partial" || priorCount != 10 {
-		t.Fatalf("prior snapshot changed: state=%s count=%d", priorState, priorCount)
 	}
 	var themeCount int
 	if err := database.QueryRow(`SELECT count(*) FROM town.weekly_themes WHERE region_code='US' AND week_start='2026-12-21'`).Scan(&themeCount); err != nil {
 		t.Fatal(err)
 	}
-	if themeCount != 1 {
-		t.Fatalf("theme count = %d, want 1", themeCount)
+	if themeCount != 0 {
+		t.Fatalf("stale theme count = %d, want 0", themeCount)
 	}
 }

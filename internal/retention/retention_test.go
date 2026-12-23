@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"os"
 	"testing"
+	"time"
 
 	_ "github.com/lib/pq"
 )
@@ -28,33 +29,41 @@ func integrationDB(t *testing.T) *sql.DB {
 
 func TestPurgeExpiredSubmissionsBoundaryAndIdempotence(t *testing.T) {
 	database := integrationDB(t)
-	statements := []string{
-		`CREATE SCHEMA IF NOT EXISTS self`,
-		`CREATE SCHEMA IF NOT EXISTS town`,
-		`CREATE TABLE self.submissions (id uuid PRIMARY KEY, created_at timestamptz NOT NULL)`,
-		`CREATE TABLE town.weekly_snapshots (region_code char(2), week_start date, state text, PRIMARY KEY(region_code, week_start))`,
-	}
-	for _, statement := range statements {
-		if _, err := database.Exec(statement); err != nil {
+	for _, relation := range []string{"self.submissions", "town.weekly_snapshots"} {
+		var exists bool
+		if err := database.QueryRow(`SELECT to_regclass($1) IS NOT NULL`, relation).Scan(&exists); err != nil {
 			t.Fatal(err)
 		}
-	}
-	t.Cleanup(func() {
-		_, _ = database.Exec(`DROP TABLE IF EXISTS town.weekly_snapshots CASCADE`)
-		_, _ = database.Exec(`DROP TABLE IF EXISTS self.submissions CASCADE`)
-	})
-
-	if _, err := database.Exec(`INSERT INTO self.submissions(id,created_at) VALUES
-		('00000000-0000-0000-0000-000000000029', now() - interval '29 days'),
-		('00000000-0000-0000-0000-000000000030', now() - interval '30 days'),
-		('00000000-0000-0000-0000-000000000031', now() - interval '31 days')`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := database.Exec(`INSERT INTO town.weekly_snapshots(region_code,week_start,state) VALUES('US','2026-12-21','partial')`); err != nil {
-		t.Fatal(err)
+		if !exists {
+			t.Fatalf("migrated relation missing: %s (run migrate up before live retention tests)", relation)
+		}
 	}
 
-	deleted, err := PurgeExpiredSubmissions(database)
+	cleanup := func() {
+		_, _ = database.Exec(`DELETE FROM self.submissions WHERE id IN (
+			'00000000-0000-0000-0000-000000000029',
+			'00000000-0000-0000-0000-000000000030',
+			'00000000-0000-0000-0000-000000000031')`)
+		_, _ = database.Exec(`DELETE FROM town.weekly_snapshots WHERE region_code = 'US' AND week_start = '2026-12-21'`)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	now := time.Date(2026, time.December, 23, 12, 0, 0, 0, time.UTC)
+	if _, err := database.Exec(`INSERT INTO self.submissions(
+		id, week_start, region_code, region_catalog_version, scrubbed_text, payload_hmac, created_at, processing_state
+	) VALUES
+		('00000000-0000-0000-0000-000000000029', '2026-12-21', 'US', 1, 'synthetic reflection', decode(repeat('00',32),'hex'), $1, 'accepted'),
+		('00000000-0000-0000-0000-000000000030', '2026-12-21', 'US', 1, 'synthetic reflection', decode(repeat('00',32),'hex'), $2, 'accepted'),
+		('00000000-0000-0000-0000-000000000031', '2026-12-21', 'US', 1, 'synthetic reflection', decode(repeat('00',32),'hex'), $3, 'accepted')`,
+		now.Add(-29*24*time.Hour), now.Add(-30*24*time.Hour), now.Add(-31*24*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(`INSERT INTO town.weekly_snapshots(region_code,week_start,state,total_submissions) VALUES('US','2026-12-21','partial',10)`); err != nil {
+		t.Fatal(err)
+	}
+
+	deleted, err := PurgeExpiredSubmissionsAt(database, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,14 +71,27 @@ func TestPurgeExpiredSubmissionsBoundaryAndIdempotence(t *testing.T) {
 		t.Fatalf("deleted %d rows, want 2", deleted)
 	}
 	var remaining int
-	if err := database.QueryRow(`SELECT count(*) FROM self.submissions`).Scan(&remaining); err != nil {
+	if err := database.QueryRow(`SELECT count(*) FROM self.submissions WHERE id IN (
+		'00000000-0000-0000-0000-000000000029',
+		'00000000-0000-0000-0000-000000000030',
+		'00000000-0000-0000-0000-000000000031')`).Scan(&remaining); err != nil {
 		t.Fatal(err)
 	}
 	if remaining != 1 {
-		t.Fatalf("remaining submissions = %d, want 1", remaining)
+		t.Fatalf("remaining test submissions = %d, want 1", remaining)
+	}
+	var retainedID string
+	if err := database.QueryRow(`SELECT id::text FROM self.submissions WHERE id IN (
+		'00000000-0000-0000-0000-000000000029',
+		'00000000-0000-0000-0000-000000000030',
+		'00000000-0000-0000-0000-000000000031')`).Scan(&retainedID); err != nil {
+		t.Fatal(err)
+	}
+	if retainedID != "00000000-0000-0000-0000-000000000029" {
+		t.Fatalf("retained submission = %s, want the 29-day row", retainedID)
 	}
 
-	deleted, err = PurgeExpiredSubmissions(database)
+	deleted, err = PurgeExpiredSubmissionsAt(database, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +99,7 @@ func TestPurgeExpiredSubmissionsBoundaryAndIdempotence(t *testing.T) {
 		t.Fatalf("second purge deleted %d rows, want 0", deleted)
 	}
 	var townCount int
-	if err := database.QueryRow(`SELECT count(*) FROM town.weekly_snapshots`).Scan(&townCount); err != nil {
+	if err := database.QueryRow(`SELECT count(*) FROM town.weekly_snapshots WHERE region_code = 'US' AND week_start = '2026-12-21'`).Scan(&townCount); err != nil {
 		t.Fatal(err)
 	}
 	if townCount != 1 {

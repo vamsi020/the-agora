@@ -4,13 +4,16 @@ package main
 import (
 	"bufio"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
 
-	_ "github.com/lib/pq"
+	"github.com/lib/pq"
 	migrationfiles "github.com/vamsi020/the-agora/migrations"
 )
+
+var errMigrationNotApplied = errors.New("migration version is not applied")
 
 var migrationUp = []struct {
 	version string
@@ -47,7 +50,7 @@ func main() {
 		if err := db.Ping(); err != nil {
 			fatal("migration database is unavailable")
 		}
-		if err := ensureVersionTable(db); err != nil {
+		if err := ensureVersionLedger(db); err != nil {
 			fatal("unable to initialize migration ledger")
 		}
 		for _, migration := range migrationUp {
@@ -58,15 +61,15 @@ func main() {
 			if applied {
 				continue
 			}
+			if err := ensureMigrationTarget(db, migration.version); err != nil {
+				fatal("migration target contains preexisting schema objects")
+			}
 			sqlText, err := migrationfiles.Read(migration.path)
 			if err != nil {
 				fatal("unable to read embedded migration")
 			}
-			if _, err := db.Exec(string(sqlText)); err != nil {
+			if err := applyMigration(db, migration.version, string(sqlText)); err != nil {
 				fatal("migration 1 failed atomically")
-			}
-			if _, err := db.Exec(`INSERT INTO agora_schema_migrations(version) VALUES ($1)`, migration.version); err != nil {
-				fatal("unable to record migration; review migration ledger")
 			}
 		}
 		fmt.Println("migration up complete")
@@ -75,7 +78,7 @@ func main() {
 		if err := db.Ping(); err != nil {
 			fatal("migration database is unavailable")
 		}
-		if err := ensureVersionTable(db); err != nil {
+		if err := ensureVersionLedger(db); err != nil {
 			fatal("unable to initialize migration ledger")
 		}
 		versions, err := appliedVersions(db)
@@ -100,11 +103,11 @@ func main() {
 		if err != nil {
 			fatal("unable to read embedded down migration")
 		}
-		if _, err := db.Exec(string(sqlText)); err != nil {
+		if err := applyDownMigration(db, version, string(sqlText)); err != nil {
+			if errors.Is(err, errMigrationNotApplied) {
+				fatal("down migration version is not applied")
+			}
 			fatal("down migration failed atomically")
-		}
-		if _, err := db.Exec(`DELETE FROM agora_schema_migrations WHERE version = $1`, version); err != nil {
-			fatal("unable to update migration ledger")
 		}
 		fmt.Printf("down migration %s complete\n", version)
 
@@ -126,22 +129,118 @@ func validMigrationDSN(dsn string) bool {
 	return strings.Contains(dsn, "postgres://") || strings.Contains(dsn, "postgresql://")
 }
 
-func ensureVersionTable(db *sql.DB) error {
-	_, err := db.Exec(`CREATE TABLE IF NOT EXISTS agora_schema_migrations (
-		version text PRIMARY KEY,
-		applied_at timestamptz NOT NULL DEFAULT now()
-	)`)
-	return err
+type queryer interface {
+	Query(query string, args ...any) (*sql.Rows, error)
+}
+
+func ensureMigrationTarget(db *sql.DB, version string) error {
+	if version != "1" {
+		return nil
+	}
+	// Migration 1 owns the application schemas. Fail instead of recording a
+	// false success when unledgered schema objects already exist.
+	return ensureSchemasAbsent(db, "self", "town")
+}
+
+func ensureSchemasAbsent(db queryer, schemas ...string) error {
+	rows, err := db.Query(`SELECT nspname FROM pg_namespace WHERE nspname = ANY($1) ORDER BY nspname`, pq.Array(schemas))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var existing []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return err
+		}
+		existing = append(existing, name)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(existing) > 0 {
+		return fmt.Errorf("application schemas already exist: %s", strings.Join(existing, ", "))
+	}
+	return nil
+}
+
+func ensureVersionLedger(db *sql.DB) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(`
+		CREATE SCHEMA IF NOT EXISTS agora_migration AUTHORIZATION agora_migration;
+		ALTER SCHEMA agora_migration OWNER TO agora_migration;
+		REVOKE ALL ON SCHEMA agora_migration FROM PUBLIC;
+		REVOKE ALL ON SCHEMA agora_migration FROM agora_api, agora_worker;
+		GRANT USAGE ON SCHEMA agora_migration TO agora_migration;
+		CREATE TABLE IF NOT EXISTS agora_migration.ledger (
+			version text PRIMARY KEY,
+			applied_at timestamptz NOT NULL DEFAULT now(),
+			CONSTRAINT ledger_version_positive CHECK (version ~ '^[0-9]+$')
+		);
+		REVOKE ALL ON TABLE agora_migration.ledger FROM PUBLIC, agora_api, agora_worker;
+		GRANT SELECT, INSERT, DELETE ON TABLE agora_migration.ledger TO agora_migration;
+	`)
+	if err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func applyMigration(db *sql.DB, version, sqlText string) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(sqlText); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	if _, err = tx.Exec(`INSERT INTO agora_migration.ledger(version) VALUES ($1)`, version); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func applyDownMigration(db *sql.DB, version, sqlText string) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	result, err := tx.Exec(`DELETE FROM agora_migration.ledger WHERE version = $1`, version)
+	if err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	if affected != 1 {
+		_ = tx.Rollback()
+		return errMigrationNotApplied
+	}
+	if _, err = tx.Exec(sqlText); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
 }
 
 func migrationApplied(db *sql.DB, version string) (bool, error) {
 	var exists bool
-	err := db.QueryRow(`SELECT EXISTS (SELECT 1 FROM agora_schema_migrations WHERE version = $1)`, version).Scan(&exists)
+	err := db.QueryRow(`SELECT EXISTS (SELECT 1 FROM agora_migration.ledger WHERE version = $1)`, version).Scan(&exists)
 	return exists, err
 }
 
 func appliedVersions(db *sql.DB) ([]string, error) {
-	rows, err := db.Query(`SELECT version FROM agora_schema_migrations ORDER BY version::integer`)
+	rows, err := db.Query(`SELECT version FROM agora_migration.ledger ORDER BY version::integer`)
 	if err != nil {
 		return nil, err
 	}
@@ -167,7 +266,7 @@ func confirmedDownVersion(args []string, migrations map[string]string) (string, 
 		return "", fmt.Errorf("unknown down migration version")
 	}
 
-	fmt.Printf("This manually executes destructive down migration %s and deletes 003-b schema objects. Type 'down %s' to continue: ", version, version)
+	fmt.Printf("This manually executes destructive down migration %s and deletes application schema objects. Type 'down %s' to continue: ", version, version)
 	reader := bufio.NewReader(os.Stdin)
 	answer, err := reader.ReadString('\n')
 	if err != nil {
