@@ -10,7 +10,7 @@ The MVP specifications are approved and implementation is in progress. Issue #3 
 
 ### Prerequisites
 
-- Go 1.26 or the version in `go.mod`
+- Go 1.26.12 or the version in `go.mod`
 - Docker or Podman with Docker Compose compatibility
 - OpenSSL for local development certificates
 - Flutter setup will be documented by later Flutter specs
