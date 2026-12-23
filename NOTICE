@@ -4,3 +4,5 @@ Copyright 2026 Agora contributors
 This product includes software and documentation developed by the Agora project contributors.
 
 See LICENSE for the Apache License, Version 2.0 governing original project code.
+
+Field Notes identifies Source Serif 4 and Inter as intended interface fonts. At present no font binaries are distributed with this source tree; when approved assets are bundled, their SIL Open Font License 1.1 notices and provenance must accompany them as recorded in docs/third-party.md.

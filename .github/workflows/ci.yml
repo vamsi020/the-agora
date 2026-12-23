@@ -141,6 +141,7 @@ jobs:
         working-directory: mobile
         run: |
           flutter pub get
-          dart format --set-exit-if-changed lib test
+          dart format --set-exit-if-changed .
           flutter analyze
           flutter test
+          flutter test test/integration_flows/public_flows_test.dart

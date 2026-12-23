@@ -13,7 +13,7 @@ The MVP specifications are approved and implementation is in progress. Issue #3 
 - Go 1.26.12 or the version in `go.mod`
 - Docker or Podman with Docker Compose compatibility
 - OpenSSL for local development certificates
-- Flutter setup will be documented by later Flutter specs
+- Flutter 3.38.5 / Dart 3.10.4 for CI parity; Flutter 3.50.4 is also checked for forward compatibility
 
 1. Copy the environment template:
 
@@ -69,6 +69,14 @@ git diff --check
 ```
 
 Live PostgreSQL migration, Town publication, and retention tests require a disposable database with roles bootstrapped by `docker/db/00-roles.sh`, migrations applied, and `AGORA_TEST_DATABASE_URL`, `AGORA_MIGRATION_DB_DSN`, `AGORA_API_DB_DSN`, and `AGORA_WORKER_DB_DSN` exported. Run them with `go test -p 1 ./...` so packages do not share schema state concurrently. They do not start containers automatically. Ordinary unit runs skip integration tests unless an explicit database URL is provided.
+
+## Flutter onboarding
+
+The Flutter client implements rationale-first region onboarding, a memory-only Write/confirmation flow, immutable same-payload retry, receipt recovery, and confirmed settings actions. Manual country selection works from the bundled geometry-free catalog. Only country/catalog version and a pending receipt UUID are persisted in platform secure storage—never drafts, coordinates, sessions, or search text.
+
+Uncertain submissions retry the exact UUID and bytes. A stale-catalog response first reconciles the receipt; only confirmed 404 permits a refreshed catalog and a new UUID. See `docs/api.md` for the complete client retry contract.
+
+See `mobile/README.md` for setup, emulator/device commands, CI-native golden policy, unavailable-runtime notes, and release gates. The current synthetic region catalog and platform fallback fonts are intentional development limitations; canonical catalog generation and reviewed font assets are required before public release.
 
 ## Architecture and privacy
 

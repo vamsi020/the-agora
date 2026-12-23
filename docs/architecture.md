@@ -1,14 +1,25 @@
-# Architecture foundation
+# Architecture
 
-## Current implementation scope
+## Current implementation
 
-The repository establishes the Go module and container entry-point/build contracts for:
+- `cmd/migrate`: embedded versioned migrations and explicit confirmed down operations.
+- `cmd/api`: HTTPS-only lifecycle and isolated database/HMAC/TLS configuration; spec-004 product routes are integrated in later work.
+- `cmd/worker`: worker configuration and scheduler liveness marker; provider logic is integrated in later work.
+- `mobile/`: Flutter privacy onboarding, Write, settings, exact spec-004 client contracts, and native coarse-location/secure-storage/screen-protection adapters.
 
-- `cmd/migrate`: embedded versioned migrations, `up`, `version`, and explicit confirmed `down` operations.
-- `cmd/api`: HTTPS-only process on port 8443; validates API database, HMAC, payload-HMAC, and TLS configuration, and exposes `GET /v1/health`.
-- `cmd/worker`: validates worker database and AI configuration, initializes a minute-0 UTC scheduler liveness marker, and does not map or call a provider.
+## Mobile boundaries
 
-The initial migration creates isolated `self` and `town` schemas, the migration ledger, exact 003-b tables/constraints/indexes, and least-privilege runtime roles. The API health route and worker scheduler marker are lifecycle primitives only; product HTTP endpoints and provider logic remain out of scope.
+```text
+Onboarding/Settings -> typed controllers -> region/location/storage ports
+Write -> WriteController -> frozen payload + memory session -> API client -> HTTPS
+                              |                              |
+                              v                              v
+                       secure pending UUID              server receipt
+```
+
+The controller owns state transitions; it does not perform arbitrary secure-storage writes. `SecureStoragePort` allows only country/catalog and pending UUID operations. `AgoraSessionStore`, draft text, normalized snapshots, coordinates, and request-scoped token values are process memory only.
+
+Submission is a two-phase contract. Confirmation freezes NFC-normalized UTF-8 bytes and a random UUID, then persists only the UUID before any network send. Ambiguous outcomes retry those exact bytes and UUID. A stale-catalog response must check the receipt first; only confirmed 404 permits a refreshed catalog and a new UUID. Receipt acceptance never recovers draft content after process death.
 
 ## Compose topology
 
@@ -19,12 +30,10 @@ loopback :8443 -> api -> agora_backend
                     migrate -> agora_backend
 ```
 
-`db` persists data in the `agora-db` named volume. `migrate` depends on PostgreSQL health and must complete successfully before `api` or `worker` starts. The backend network is internal. The API has no egress network; the worker is the only service attached to the egress network.
-
-## Configuration boundary
-
-Compose passes only named environment variables to each service. It does not pass the entire `.env` file. API and worker receive disjoint credentials: the API receives no AI credentials, and the worker receives no TLS private key or install/payload HMAC secret.
+`db` persists a named volume. `migrate` completes before `api` or `worker`. The backend network is internal; the API has no egress network and the worker alone joins egress. API and worker receive disjoint credentials.
 
 ## Privacy boundary
 
-Raw reflection text, precise coordinates, IP addresses, and session tokens must remain out of persistence and logs. PostgreSQL enforces separate `self` and `town` schemas: API credentials cannot write Town or read aggregation runs, and worker credentials cannot access sessions, weekly allowances, TLS keys, or install/payload HMAC secrets. Town aggregates contain no source UUID or cross-schema reference.
+Raw reflection text, precise coordinates, IP addresses, and session tokens must remain out of persistence and logs. PostgreSQL separates `self` and `town`: API credentials cannot write Town or read aggregation runs, and worker credentials cannot access sessions, weekly allowances, TLS keys, or HMAC secrets. Town aggregates contain no source UUID or cross-schema reference.
+
+The Flutter client keeps only coarse region metadata and a pending receipt UUID in platform secure storage. Release TLS uses platform roots. No client-side model, local reflection database, analytics SDK, precise/background location permission, or debug certificate bypass exists.

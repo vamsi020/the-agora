@@ -1,0 +1,13 @@
+{
+  "catalog_version": 1,
+  "regions": [
+    {
+      "code": "CA",
+      "name": "Canada"
+    },
+    {
+      "code": "US",
+      "name": "United States"
+    }
+  ]
+}
