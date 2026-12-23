@@ -1,5 +1,10 @@
 # Issue #4 black-box contract suite
 
+> Deferred from pull-request CI: the disposable runner depends on Docker-published
+> host ports, which are not reliable on GitHub-hosted runners. Run it manually in
+> a Docker-capable local environment. Normal Go, race, PostgreSQL, formatting,
+> Flutter, secret, and vulnerability checks remain pull-request gates.
+
 This is an independent, API-only suite for spec 004. It imports no application packages and owns no implementation fixtures. It exercises HTTPS externally; the optional database checks use the documented PostgreSQL schema/role contract only.
 
 ## UX / browser
