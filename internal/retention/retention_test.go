@@ -1,0 +1,108 @@
+package retention
+
+import (
+	"database/sql"
+	"os"
+	"testing"
+	"time"
+
+	_ "github.com/lib/pq"
+)
+
+func integrationDB(t *testing.T) *sql.DB {
+	t.Helper()
+	dsn := os.Getenv("AGORA_TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("AGORA_TEST_DATABASE_URL is required for PostgreSQL integration tests")
+	}
+	database, err := sql.Open("postgres", dsn)
+	if err != nil {
+		t.Fatalf("open PostgreSQL: %v", err)
+	}
+	if err := database.Ping(); err != nil {
+		database.Close()
+		t.Fatalf("connect PostgreSQL: %v", err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	return database
+}
+
+func TestPurgeExpiredSubmissionsBoundaryAndIdempotence(t *testing.T) {
+	database := integrationDB(t)
+	for _, relation := range []string{"self.submissions", "town.weekly_snapshots"} {
+		var exists bool
+		if err := database.QueryRow(`SELECT to_regclass($1) IS NOT NULL`, relation).Scan(&exists); err != nil {
+			t.Fatal(err)
+		}
+		if !exists {
+			t.Fatalf("migrated relation missing: %s (run migrate up before live retention tests)", relation)
+		}
+	}
+
+	cleanup := func() {
+		_, _ = database.Exec(`DELETE FROM self.submissions WHERE id IN (
+			'00000000-0000-0000-0000-000000000029',
+			'00000000-0000-0000-0000-000000000030',
+			'00000000-0000-0000-0000-000000000031')`)
+		_, _ = database.Exec(`DELETE FROM town.weekly_snapshots WHERE region_code = 'US' AND week_start = '2026-12-21'`)
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	now := time.Date(2026, time.December, 23, 12, 0, 0, 0, time.UTC)
+	if _, err := database.Exec(`INSERT INTO self.submissions(
+		id, week_start, region_code, region_catalog_version, scrubbed_text, payload_hmac, created_at, processing_state
+	) VALUES
+		('00000000-0000-0000-0000-000000000029', '2026-12-21', 'US', 1, 'synthetic reflection', decode(repeat('00',32),'hex'), $1, 'accepted'),
+		('00000000-0000-0000-0000-000000000030', '2026-12-21', 'US', 1, 'synthetic reflection', decode(repeat('00',32),'hex'), $2, 'accepted'),
+		('00000000-0000-0000-0000-000000000031', '2026-12-21', 'US', 1, 'synthetic reflection', decode(repeat('00',32),'hex'), $3, 'accepted')`,
+		now.Add(-29*24*time.Hour), now.Add(-30*24*time.Hour), now.Add(-31*24*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(`INSERT INTO town.weekly_snapshots(region_code,week_start,state,total_submissions) VALUES('US','2026-12-21','partial',10)`); err != nil {
+		t.Fatal(err)
+	}
+
+	deleted, err := PurgeExpiredSubmissionsAt(database, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if deleted != 2 {
+		t.Fatalf("deleted %d rows, want 2", deleted)
+	}
+	var remaining int
+	if err := database.QueryRow(`SELECT count(*) FROM self.submissions WHERE id IN (
+		'00000000-0000-0000-0000-000000000029',
+		'00000000-0000-0000-0000-000000000030',
+		'00000000-0000-0000-0000-000000000031')`).Scan(&remaining); err != nil {
+		t.Fatal(err)
+	}
+	if remaining != 1 {
+		t.Fatalf("remaining test submissions = %d, want 1", remaining)
+	}
+	var retainedID string
+	if err := database.QueryRow(`SELECT id::text FROM self.submissions WHERE id IN (
+		'00000000-0000-0000-0000-000000000029',
+		'00000000-0000-0000-0000-000000000030',
+		'00000000-0000-0000-0000-000000000031')`).Scan(&retainedID); err != nil {
+		t.Fatal(err)
+	}
+	if retainedID != "00000000-0000-0000-0000-000000000029" {
+		t.Fatalf("retained submission = %s, want the 29-day row", retainedID)
+	}
+
+	deleted, err = PurgeExpiredSubmissionsAt(database, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if deleted != 0 {
+		t.Fatalf("second purge deleted %d rows, want 0", deleted)
+	}
+	var townCount int
+	if err := database.QueryRow(`SELECT count(*) FROM town.weekly_snapshots WHERE region_code = 'US' AND week_start = '2026-12-21'`).Scan(&townCount); err != nil {
+		t.Fatal(err)
+	}
+	if townCount != 1 {
+		t.Fatalf("Town snapshot count = %d, want 1", townCount)
+	}
+}

@@ -4,20 +4,18 @@ Agora is an open-source, privacy-first civic reflection application. Citizens su
 
 ## Project status
 
-The MVP specifications are approved and implementation is in progress. Do not interpret placeholder documentation or architecture plans as available runtime features.
+The MVP specifications are approved and implementation is in progress. Issue #3 provides the Compose, PostgreSQL, migration, health, and persistence foundation. Product submission/Pulse routes and a real LLM provider are implemented by later specs.
 
-## Quickstart (planned foundation; implementation pending)
-
-The product stack is not implemented yet. Do not run the Compose command below until `compose.yaml`, migrations, and the API/worker entries exist.
+## Quickstart
 
 ### Prerequisites
 
-- Go as pinned by `go.mod` (the module is added in the implementation specs)
-- Docker with Compose
-- Flutter stable version pinned by `.fvmrc` or `.flutter-version` in later implementation
-- A local TLS certificate for HTTPS development
+- Go 1.26.12 or the version in `go.mod`
+- Docker or Podman with Docker Compose compatibility
+- OpenSSL for local development certificates
+- Flutter setup will be documented by later Flutter specs
 
-1. Copy the documented environment template:
+1. Copy the environment template:
 
    ```sh
    cp .env.example .env
@@ -25,7 +23,7 @@ The product stack is not implemented yet. Do not run the Compose command below u
 
 2. Fill local-only secrets in `.env`. Never commit it.
 
-3. Generate a local development certificate and place it under `dev-certs/`, which is ignored:
+3. Generate a local development certificate and key:
 
    ```sh
    mkdir -p dev-certs
@@ -34,57 +32,59 @@ The product stack is not implemented yet. Do not run the Compose command below u
      -subj '/CN=localhost'
    ```
 
-4. Once issue #3 has implemented the Compose stack, start it:
+4. Validate and build the Compose stack:
 
    ```sh
-   docker compose up --build
+   docker compose config --quiet
+   docker compose build
+   docker compose up --build --detach --wait
+   docker compose ps
+   docker compose down
    ```
 
-The mobile app may use an emulator host address that differs by platform. Later implementation documentation will provide exact iOS and Android networking commands.
+PostgreSQL publishes only `127.0.0.1:5432`; the API HTTPS health server publishes only `127.0.0.1:8443`. The worker has no published host port. Restarting does not remove `agora-db`; `docker compose down -v` is destructive and excluded from normal rollback.
+
+The API healthcheck verifies `AGORA_TLS_CA_FILE` at `/run/config/dev-ca.crt` and does not disable certificate verification. Mount development certificates only from `dev-certs/`.
+
+## Migration operations
+
+`migrate up` is the only automatic Compose operation. `migrate version` reports applied versions. Down migrations are destructive and deliberately manual:
+
+```sh
+ docker compose run --rm migrate down -confirm 1
+```
+
+The command requires a second typed `down 1` confirmation. Compose startup never invokes down.
+
+## Development commands
+
+```sh
+go mod tidy
+gofmt -w cmd/api/main.go cmd/migrate/main.go cmd/worker/main.go cmd/healthcheck/main.go internal/db/transaction_test.go internal/town/town_test.go internal/retention/retention_test.go
+go test ./...
+go test -race ./...
+docker compose config --quiet
+docker compose build
+git diff --check
+```
+
+Live PostgreSQL migration, Town publication, and retention tests require a disposable database with roles bootstrapped by `docker/db/00-roles.sh`, migrations applied, and `AGORA_TEST_DATABASE_URL`, `AGORA_MIGRATION_DB_DSN`, `AGORA_API_DB_DSN`, and `AGORA_WORKER_DB_DSN` exported. Run them with `go test -p 1 ./...` so packages do not share schema state concurrently. They do not start containers automatically. Ordinary unit runs skip integration tests unless an explicit database URL is provided.
 
 ## Architecture and privacy
 
-- Architecture: `docs/architecture.md` (created by implementation specs)
-- Privacy and data handling: `docs/privacy.md` (created by implementation specs)
-- API: `docs/api.md` (created by implementation specs)
-- AI evaluation: `docs/ai-evaluation.md` (created by implementation specs)
+- Architecture: `docs/architecture.md`
+- Privacy and data handling: `docs/privacy.md`
+- API: `docs/api.md`
+- AI evaluation: `docs/ai-evaluation.md`
 
-The repository currently contains no product runtime. Planned behavior must not be presented as released behavior.
+The `db` service is on the internal backend network and uses a persistent named volume. `migrate` receives migration credentials only. `api` receives API database, HMAC, and TLS configuration but no AI credentials. `worker` receives worker database and AI configuration but no TLS or install/payload HMAC secrets.
 
-## Verification
+Raw reflections, precise coordinates, IP addresses, and session tokens must never be persisted or logged.
 
-Run relevant checks from the issue branch:
+## Contributing and security
 
-```sh
-git diff --check
-docker compose config --quiet  # once compose.yaml exists
-
-gitleaks detect --source . --redact --no-banner
-govulncheck ./...
-osv-scanner scan --lockfile go.mod
-
-go test ./...
-go fmt ./...
-```
-
-Flutter commands are required when `mobile/` exists:
-
-```sh
-cd mobile
-flutter pub get
-flutter analyze
-dart format --set-exit-if-changed lib test
-flutter test
-```
-
-## Contributing
-
-Read `CONTRIBUTING.md`. Create a spec-linked issue and branch, keep changes vertically scoped, use Conventional Commits, and fill the pull request template. Public contracts and privacy behavior require synchronized spec and documentation updates.
-
-## Security
-
-Report vulnerabilities through `.github/SECURITY.md`. Do not open public issues for unverified vulnerabilities or include real user data in reports.
+Read `CONTRIBUTING.md`. Report vulnerabilities through `.github/SECURITY.md`. Fill `.github/pull_request_template.md` for every PR. Review `docs/repository-settings.md` before public release.
 
 ## License
 
-Apache License 2.0. Third-party provenance is recorded in `docs/third-party.md`. Apache-2.0 remains subject to legal review before public release.
+Apache-2.0. Third-party provenance is in `docs/third-party.md`; legal review remains a public-release gate.

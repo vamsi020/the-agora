@@ -33,6 +33,19 @@ jobs:
           grep -q '^AGORA_PAYLOAD_HMAC_SECRET=' .env.example
           grep -q '^AGORA_AI_API_KEY=$' .env.example
       - name: Validate Compose file when present
+        env:
+          POSTGRES_PASSWORD: synthetic-ci-postgres-password
+          AGORA_MIGRATION_DB_PASSWORD: synthetic-ci-migration-password
+          AGORA_API_DB_PASSWORD: synthetic-ci-api-password
+          AGORA_WORKER_DB_PASSWORD: synthetic-ci-worker-password
+          AGORA_MIGRATION_DB_DSN: postgres://agora_migration:synthetic-ci-migration-password@db:5432/agora?sslmode=disable
+          AGORA_API_DB_DSN: postgres://agora_api:synthetic-ci-api-password@db:5432/agora?sslmode=disable
+          AGORA_WORKER_DB_DSN: postgres://agora_worker:synthetic-ci-worker-password@db:5432/agora?sslmode=disable
+          AGORA_HMAC_SECRET: synthetic-ci-hmac-secret-not-for-production
+          AGORA_PAYLOAD_HMAC_SECRET: synthetic-ci-payload-hmac-secret-not-for-production
+          AGORA_AI_BASE_URL: https://llm.example.invalid/v1
+          AGORA_AI_API_KEY: synthetic-ci-ai-key
+          AGORA_AI_MODEL: synthetic-ci-model
         run: |
           if test -f compose.yaml || test -f docker-compose.yml; then
             docker compose config --quiet
@@ -44,16 +57,55 @@ jobs:
     name: Go format, vet, and tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    services:
+      postgres:
+        image: docker.io/library/postgres@sha256:73e58c1416f6a41db12def341b6ae0b2da6f279e7a8474c866ea7f81c5634986
+        env:
+          POSTGRES_DB: agora
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic-ci-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d agora"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Bootstrap disposable PostgreSQL roles
+        if: ${{ hashFiles('go.mod') != '' }}
+        env:
+          POSTGRES_DB: agora
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic-ci-password
+          PGPASSWORD: synthetic-ci-password
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          AGORA_MIGRATION_DB_PASSWORD: synthetic-ci-migration-password
+          AGORA_API_DB_PASSWORD: synthetic-ci-api-password
+          AGORA_WORKER_DB_PASSWORD: synthetic-ci-worker-password
+        run: |
+          docker run --rm --network host \
+            -e PGHOST -e PGPORT -e PGPASSWORD \
+            -e POSTGRES_DB -e POSTGRES_USER -e POSTGRES_PASSWORD \
+            -e AGORA_MIGRATION_DB_PASSWORD -e AGORA_API_DB_PASSWORD -e AGORA_WORKER_DB_PASSWORD \
+            -v "$PWD/docker/db:/scripts:ro" \
+            docker.io/library/postgres@sha256:73e58c1416f6a41db12def341b6ae0b2da6f279e7a8474c866ea7f81c5634986 \
+            /bin/bash /scripts/00-roles.sh
       - name: Set up Go
         if: ${{ hashFiles('go.mod') != '' }}
         uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
         with:
           go-version-file: go.mod
           cache: true
+      - name: Apply migrations with dedicated role
+        if: ${{ hashFiles('go.mod') != '' }}
+        env:
+          AGORA_MIGRATION_DB_DSN: postgres://agora_migration:synthetic-ci-migration-password@127.0.0.1:5432/agora?sslmode=disable
+        run: go run ./cmd/migrate up
       - name: Format
         if: ${{ hashFiles('go.mod') != '' }}
         run: test -z "$(gofmt -l .)"
@@ -61,9 +113,13 @@ jobs:
         if: ${{ hashFiles('go.mod') != '' }}
         env:
           AGORA_AI_API_KEY: ""
+          AGORA_TEST_DATABASE_URL: postgres://postgres:synthetic-ci-password@127.0.0.1:5432/agora?sslmode=disable
+          AGORA_MIGRATION_DB_DSN: postgres://agora_migration:synthetic-ci-migration-password@127.0.0.1:5432/agora?sslmode=disable
+          AGORA_API_DB_DSN: postgres://agora_api:synthetic-ci-api-password@127.0.0.1:5432/agora?sslmode=disable
+          AGORA_WORKER_DB_DSN: postgres://agora_worker:synthetic-ci-worker-password@127.0.0.1:5432/agora?sslmode=disable
         run: |
           go vet ./...
-          go test ./...
+          go test -p 1 ./...
 
   flutter:
     name: Flutter format, analyze, and tests
