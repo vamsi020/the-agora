@@ -72,8 +72,9 @@ jobs:
           sudo install osv-scanner_linux_amd64 /usr/local/bin/osv-scanner
       - name: Scan supported lockfiles
         run: |
+          set -eu
           found=0
-          for file in go.mod go.sum mobile/pubspec.lock docker-compose.yml compose.yaml Dockerfile docker/Dockerfile; do
+          for file in go.mod mobile/pubspec.lock; do
             if test -f "$file"; then
               found=1
               osv-scanner scan --lockfile "$file"
@@ -81,4 +82,11 @@ jobs:
           done
           if test "$found" -eq 0; then
             echo 'No supported lockfiles are present yet.'
+          fi
+
+      - name: Reject unsupported lockfile targets
+        run: |
+          if grep -RInE --include='*.yml' --include='*.yaml' 'scan --lockfile (go\.sum|docker-compose\.yml|compose\.yaml|Dockerfile|docker/Dockerfile)' .github/workflows; then
+            echo 'Unsupported OSV lockfile targets are forbidden.' >&2
+            exit 1
           fi
