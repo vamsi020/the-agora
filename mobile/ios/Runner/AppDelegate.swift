@@ -12,5 +12,7 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let controller = engineBridge.applicationRegistrar.messenger()
+    AgoraNativeAdapters.shared.register(with: controller)
   }
 }

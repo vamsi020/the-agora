@@ -1,13 +1,33 @@
 import Flutter
 import Testing
 import UIKit
+@testable import Runner
 
 struct RunnerTests {
+  @Test func oneShotCompletionRunsCleanupAndCompletesOnce() {
+    var cleanupCount = 0
+    var values: [String] = []
+    let completion = AgoraOneShotCompletion<String> { values.append($0) }
 
-  func testExample() {
-    // If you add code to the Runner application, consider adding tests here.
-    // See https://developer.apple.com/xcode/swift-testing/ for more information about using
-    // Swift Testing.
+    let first = completion.take { cleanupCount += 1 }
+    let second = completion.take { cleanupCount += 1 }
+    first?("value")
+    second?("late")
+
+    #expect(cleanupCount == 1)
+    #expect(values == ["value"])
+    #expect(!completion.isPending)
   }
 
+  @MainActor @Test func appSwitchShieldIsPreparedBeforeDartEnablement() {
+    let shield = AgoraAppSwitchShield.shared
+    shield.prepare()
+    #expect(shield.isPrepared)
+    #expect(!shield.isEnabled)
+
+    shield.enable()
+    #expect(shield.isEnabled)
+    shield.disable()
+    #expect(!shield.isEnabled)
+  }
 }

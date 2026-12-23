@@ -1,14 +1,33 @@
-# Architecture foundation
+# Architecture
 
-## Current implementation scope
+## Current implementation
 
-The repository establishes the Go module and container entry-point/build contracts for:
+- `cmd/migrate`: embedded versioned migrations and explicit confirmed down operations.
+- `cmd/api`: HTTPS-only lifecycle and isolated database/HMAC/TLS configuration; spec-004 product routes are integrated in later work.
+- `cmd/worker`: worker configuration and scheduler liveness marker; provider logic is integrated in later work.
+- `mobile/`: Flutter privacy onboarding, Write, settings, exact spec-004 client contracts, and native coarse-location/secure-storage/screen-protection adapters.
+
 
 - `cmd/migrate`: embedded versioned migrations, `up`, `version`, and explicit confirmed `down` operations.
 - `cmd/api`: HTTPS-only process on port 8443; validates API database, payload-HMAC, and TLS configuration, composes all issue-4 region/session/submission/receipt routes, and runs expired-session cleanup.
 - `cmd/worker`: validates worker database and AI configuration, initializes a minute-0 UTC scheduler liveness marker, and does not map or call a provider.
 
 The initial migration creates isolated `self` and `town` schemas, the migration ledger, exact 003-b tables/constraints/indexes, and least-privilege runtime roles. Migration 000002 implements ADR 009 by removing `self.weekly_rate_limits` and the session pseudonym/week columns. API issue-4 routes are implemented; provider logic and pulse aggregation remain outside issue 4.
+
+
+## Mobile boundaries
+
+```text
+Onboarding/Settings -> typed controllers -> region/location/storage ports
+Write -> WriteController -> frozen payload + memory session -> API client -> HTTPS
+                              |                              |
+                              v                              v
+                       secure pending UUID              server receipt
+```
+
+The controller owns state transitions; it does not perform arbitrary secure-storage writes. `SecureStoragePort` allows only country/catalog and pending UUID operations. `AgoraSessionStore`, draft text, normalized snapshots, coordinates, and request-scoped token values are process memory only.
+
+Submission is a two-phase contract. Confirmation freezes NFC-normalized UTF-8 bytes and a random UUID, then persists only the UUID before any network send. Ambiguous outcomes retry those exact bytes and UUID. A stale-catalog response must check the receipt first; only confirmed 404 permits a refreshed catalog and a new UUID. Receipt acceptance never recovers draft content after process death.
 
 ## Compose topology
 
@@ -18,6 +37,7 @@ loopback :${AGORA_HTTPS_HOST_PORT:-8443} -> api -> agora_backend
                     worker -> agora_backend + agora_egress
                     migrate -> agora_backend
 ```
+
 
 `db` persists data in the `agora-db` named volume. `migrate` depends on PostgreSQL health and must complete successfully before `api` or `worker` starts. The backend network is internal. The API has no egress network; the worker is the only service attached to the egress network.
 
@@ -36,3 +56,4 @@ The API owns expired-session deletion (startup plus hourly), while the worker ow
 ## Privacy boundary
 
 Raw reflection text, precise coordinates, IP addresses, and session tokens must remain out of persistence and logs. PostgreSQL enforces separate `self` and `town` schemas: API credentials can read/insert/delete anonymous sessions and read/insert submissions, cannot write Town or read aggregation runs, and worker credentials cannot access sessions, TLS keys, or the payload HMAC secret. Town aggregates contain no source UUID or cross-schema reference.
+

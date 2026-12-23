@@ -1,8 +1,26 @@
 # Privacy and data boundaries
 
-## Storage boundaries
+## Mobile local state
+
+The mobile secure-storage port allows only coarse non-content values:
+
+| Value | Contents | Lifetime |
+| --- | --- | --- |
+| `region_preference` | ISO country code and catalog version | Until the user explicitly changes country or app data is removed |
+| `pending_receipt` | Random submission UUID | Written before send; cleared after definitive acceptance or confirmed not-found reconciliation |
+
+Draft text, normalized text, coordinates, session tokens, permission timestamps, placemarks, payload hashes, install values in transit, and request bodies are memory-only. Process death loses the draft; no draft or reflection is recoverable from local storage. Accepted receipt metadata is kept only in process memory and the current-week server state remains authoritative.
+
+Android stores encrypted envelopes in `agora_secure`, backed by a Keystore key and excluded by backup/data-extraction rules. iOS uses non-synchronizable, this-device-only Keychain items. Storage failure is fail-closed: there is no plaintext fallback.
+
+Location is explicitly requested only after rationale and a user action. Android declares coarse location only; iOS requests when-in-use location. One fix is sent over HTTPS for country resolution and then discarded. Denial, timeout, ambiguous response, or offline resolution returns to manual country selection.
+
+Sensitive Write surfaces use Android `FLAG_SECURE` and an iOS inactive-scene shield. These reduce app-switcher/screenshot exposure on supported systems but do not control every OS, vendor, third-party keyboard, or device-management policy. Keyboard prediction/autofill is disabled where Flutter/platform APIs permit; third-party keyboard behavior remains a documented residual risk.
+
+## Server schemas and roles
 
 After migration 000002, `self.sessions` contains only a SHA-256 bearer-token hash, `created_at`, and `expires_at`. Sessions are anonymous, last 15 minutes, and may cross a UTC week boundary. The API never accepts or stores an install UUID, install HMAC, weekly pseudonym, or persisted participant weekly counter.
+
 
 `self.submissions` stores a client-generated random UUID, server-derived UTC Monday, country/catalog version, scrubbed text, keyed payload HMAC, and non-sensitive processing metadata. It has no raw text, session link, install link, IP, coordinate, user-agent, or weekly pseudonym. `self.weekly_rate_limits` does not exist after 000002. Distinct submission UUIDs in one UTC week all remain eligible, regardless of session or participant.
 
@@ -43,3 +61,4 @@ Both deletes are idempotent and inclusive at the boundary. They do not touch Tow
 - Coarse-country classification and disputed boundaries can be wrong or ambiguous; manual selection remains available.
 - In-memory limits reset on restart and can be shared by NAT/proxy peers. No raw or derived IP is persisted to compensate.
 - Country boundaries in the catalog are operational data, not a political position.
+

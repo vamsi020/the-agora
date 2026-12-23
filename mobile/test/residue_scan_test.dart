@@ -95,6 +95,68 @@ void main() {
     expect(iosPlist, isNot(contains('NSAppTransportSecurity')));
   });
 
+  test('Android native lifecycle closes permission and location races', () {
+    final location = File(
+      'android/app/src/main/kotlin/com/vamsi020/agora_mobile/AgoraLocation.kt',
+    ).readAsStringSync();
+    final activity = File(
+      'android/app/src/main/kotlin/com/vamsi020/agora_mobile/MainActivity.kt',
+    ).readAsStringSync();
+
+    expect(location, contains('activity.requestPermissions'));
+    expect(location, contains('onRequestPermissionsResult'));
+    expect(location, contains('SystemClock.elapsedRealtime() + TIMEOUT_MS'));
+    expect(location, contains('completeOnce'));
+    expect(location, contains('onActivityDestroyed'));
+    expect(location, contains('removeUpdates'));
+    expect(location, contains('requestCode != LOCATION_PERMISSION_REQUEST'));
+    expect(location, isNot(contains(['ACCESS_', 'FINE_LOCATION'].join())));
+    expect(
+      location,
+      isNot(contains(['ACCESS_', 'BACKGROUND_LOCATION'].join())),
+    );
+    expect(activity, contains('location.onRequestPermissionsResult'));
+    expect(activity, contains('location.onActivityDestroyed()'));
+  });
+
+  test('iOS native lifecycle closes authorization and shield races', () {
+    final adapters = File(
+      'ios/Runner/AgoraNativeAdapters.swift',
+    ).readAsStringSync();
+    final project = File(
+      'ios/Runner.xcodeproj/project.pbxproj',
+    ).readAsStringSync();
+    final sceneDelegate = File(
+      'ios/Runner/SceneDelegate.swift',
+    ).readAsStringSync();
+
+    expect(
+      adapters,
+      contains('locationCompletion = AgoraOneShotCompletion(result)'),
+    );
+    expect(
+      adapters,
+      contains(
+        'startLocationDeadline()\n    switch CLLocationManager.authorizationStatus()',
+      ),
+    );
+    expect(adapters, contains('Timer(timeInterval: 10'));
+    expect(adapters, contains('RunLoop.main.add(timer, forMode: .common)'));
+    expect(adapters, contains('guard Date() < deadline'));
+    expect(adapters, contains('AgoraAppSwitchShield.shared.prepare()'));
+    expect(
+      adapters,
+      isNot(contains('DispatchQueue.main.async { AgoraAppSwitchShield')),
+    );
+    expect(adapters, contains('guard enabled, let window, let shield'));
+    expect(
+      sceneDelegate,
+      contains('AgoraAppSwitchShield.shared.apply(to: window)'),
+    );
+    expect(project, contains('AgoraNativeAdapters.swift in Sources'));
+    expect(project, contains('AgoraOneShotCompletion.swift in Sources'));
+  });
+
   test('compile-time config is the only API origin input', () {
     final config = File('lib/config/agora_config.dart').readAsStringSync();
     expect(config, contains("String.fromEnvironment('AGORA_API_BASE_URL')"));
